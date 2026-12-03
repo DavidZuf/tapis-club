@@ -50,7 +50,8 @@ const slots=()=>Object.keys(S.players).sort((a,b)=>nm(a).localeCompare(nm(b)));
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||rid();
 
 /* ================= calculs palmarès ================= */
-function nightNet(n){const r={};Object.entries(n.entries||{}).forEach(([s,e])=>r[s]=(+e.out||0)-(+e.in||0));return r;}
+const present=e=>e&&((+e.in||0)!==0||(+e.out||0)!==0);
+function nightNet(n){const r={};Object.entries(n.entries||{}).forEach(([s,e])=>{if(present(e))r[s]=(+e.out||0)-(+e.in||0);});return r;}
 function nightWinner(n){const r=Object.entries(nightNet(n)).sort((a,b)=>b[1]-a[1]);return r.length?r[0][0]:null;}
 const sortedNights=()=>S.nights.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.created||0)-(b.created||0));
 function belt(){let holder=null,since=null,def=0,reigns={};
@@ -244,7 +245,7 @@ function rAccueil(el){
   <div class="sec"><h2>Les badges de la saison</h2><div class="chips">${B.map((x,i)=>badgeChip(x,i)).join('')}</div></div>
 
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>Historique des soirées</h2><button class="btn ghost sm" data-act="past">Saisir une soirée passée</button></div>
-    ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(n.entries||{}).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
+    ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(nightNet(n)).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
   </div>`;
   drawChart($('#chart svg'),$('#legend'));
   armChamp($('#champbox'));
@@ -264,7 +265,7 @@ let chartRO;
 function drawChart(svg,leg){
   if(!svg)return;const ns=sortedNights().filter(n=>inSeason(n.date));const box=svg.parentNode;
   if(!ns.length){box.innerHTML='<div class="empty" style="position:absolute;inset:0;display:grid;place-items:center">La courbe apparaîtra après la première soirée.</div>';leg.innerHTML='';return;}
-  const ps=[...new Set(ns.flatMap(n=>Object.keys(n.entries||{})))];
+  const ps=[...new Set(ns.flatMap(n=>Object.keys(nightNet(n))))];
   const series=ps.map((s,i)=>{let c=0;const pts=[0].concat(ns.map(n=>{c+=nightNet(n)[s]||0;return c;}));return{s,pts,col:COLORS[i%COLORS.length]};});
   const all=series.flatMap(x=>x.pts);const mn=Math.min(0,...all),mx=Math.max(0,...all);
   leg.innerHTML=series.map(x=>`<span><i style="background:${x.col}"></i>${esc(nm(x.s))} <span class="mute">${eur(x.pts[x.pts.length-1])}</span></span>`).join('');
@@ -368,7 +369,7 @@ function nightForm({live,edit}){
   if(E){$('#nf-date').value=E.date||today();$('#nf-host').value=E.host||'';$('#nf-phx').value=E.phoenix||'';$('#nf-note').value=E.note||'';
     Object.entries(E.entries||{}).forEach(([s,x])=>{const i=sheet.querySelector(`[data-in="${CSS.escape(s)}"]`),o=sheet.querySelector(`[data-out="${CSS.escape(s)}"]`);if(i)i.value=x.in;if(o)o.value=x.out;});
     $('#nf-save').textContent='Enregistrer les modifications';}
-  const read=()=>{const e={};sheet.querySelectorAll('[data-out]').forEach(i=>{const s=i.dataset.out;const inp=sheet.querySelector(`[data-in="${CSS.escape(s)}"]`);const a=parseFloat(inp.value),o=parseFloat(i.value);if(!isNaN(a)||!isNaN(o)){if(!isNaN(a)&&!isNaN(o))e[s]={in:a,out:o};else e[s]={in:a||0,out:o||0,partial:true};}});return e;};
+  const read=()=>{const e={};sheet.querySelectorAll('[data-out]').forEach(i=>{const s=i.dataset.out;const inp=sheet.querySelector(`[data-in="${CSS.escape(s)}"]`);const a=parseFloat(inp.value),o=parseFloat(i.value);if((a||0)===0&&(o||0)===0&&!S.live)return;if(!isNaN(a)||!isNaN(o)){if(!isNaN(a)&&!isNaN(o))e[s]={in:a,out:o};else e[s]={in:a||0,out:o||0,partial:true};}});return e;};
   const upd=()=>{const e=read();const ti=Object.values(e).reduce((a,x)=>a+x.in,0),to=Object.values(e).reduce((a,x)=>a+x.out,0);const d=Math.round((to-ti)*100)/100;
     $('#nf-check').innerHTML=Object.keys(e).length?(Math.abs(d)<0.01?`<span class="pos">Le compte est bon : ${eurAbs(ti)} misés, ${eurAbs(to)} répartis.</span>`:`<span class="neg">Écart de ${eur(d)} entre ce qui a été misé (${eurAbs(ti)}) et ce qui est reparti (${eurAbs(to)}).</span>`):'';
     const net={};Object.entries(e).forEach(([s,x])=>net[s]=x.out-x.in);$('#nf-tr').innerHTML=Object.keys(e).length?'<h3>Qui paie qui</h3>'+transfersHTML(settle(net)):'';};
