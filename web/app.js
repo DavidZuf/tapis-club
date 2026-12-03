@@ -105,14 +105,14 @@ function doRender(){setBg(BG[view]);renderRdv();
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   const mb=$('#meBtn');if(me){const u=photo(me);mb.style.backgroundImage=u?`url('${u}')`:'';mb.textContent=u?'':ini(me);}
-  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning,chat:rChat})[view](el);syncChatBar();chatDot();
+  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning,chat:rChat,live:rLive})[view](el);syncChatBar();chatDot();
 }
-const BG={accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons',chat:'palmiers'};
+const BG={live:'billard-nuit',accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons',chat:'palmiers'};
 const GATE_BG='accueil-billard';
 let bgCur='',bgFlip=0;
 function setBg(name){if(!name||name===bgCur)return;bgCur=name;const ls=document.querySelectorAll('#bgphoto i');if(ls.length<2)return;
   const next=ls[bgFlip^=1],prev=ls[bgFlip^1];const img=new Image();img.onload=()=>{next.style.backgroundImage=`url('/bg/${name}.jpg')`;next.classList.add('on');prev.classList.remove('on');};img.src='/bg/'+name+'.jpg';}
-function route(){const h=location.hash.slice(1);view=['accueil','soiree','enligne','souvenirs','planning','chat'].includes(h)?h:'accueil';render();syncChatBar();}
+function route(){const h=location.hash.slice(1);view=['accueil','soiree','enligne','souvenirs','planning','chat','live'].includes(h)?h:'accueil';render();syncChatBar();}
 window.addEventListener('hashchange',route);
 
 /* ---------- ACCUEIL / PALMARÈS ---------- */
@@ -329,7 +329,7 @@ function rSoiree(el){
     return;}
   const c=clockState(L);const [sb,bb]=LEVELS[c.lvl];const nx=LEVELS[c.lvl+1];const b=belt();
   const ins=Object.values(L.players).reduce((a,p)=>a+(p.buyins||0),0)*L.buyIn;
-  el.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Soirée du ${esc(fdate(L.date))}</h1><span class="tag">${L.host?'Chez '+esc(nm(L.host)):''}</span></div>
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Soirée du ${esc(fdate(L.date))}</h1><div class="row">${L.host?'<span class="tag">Chez '+esc(nm(L.host))+'</span>':''}<button class="btn ghost sm" data-act="qrlive">QR code · mode soirée</button><a class="btn sm" href="#live">Micro &amp; journal${(L.notes||[]).length?' ('+L.notes.length+')':''}</a></div></div>
   <div class="grid2" style="margin-top:16px;align-items:start">
    <div><div class="clock" id="clock"><div class="lvl">Niveau ${c.lvl+1}</div><div class="time" id="ctime">--:--</div><div class="blinds">${sb} / ${bb}</div><div class="next">${nx?`Ensuite ${nx[0]} / ${nx[1]}`:'Dernier niveau'}</div></div>
     <div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost sm" data-clk="prev" aria-label="Niveau précédent">◀ Niveau</button><button class="btn sm" data-clk="toggle">${c.running?'Pause':'Démarrer'}</button><button class="btn ghost sm" data-clk="next" aria-label="Niveau suivant">Niveau ▶</button><button class="btn ghost sm" data-clk="fs">Plein écran</button></div>
@@ -342,7 +342,7 @@ function rSoiree(el){
   tickClock();
 }
 let lastLvl=-1;
-function tickClock(){const L=S.live;const t=$('#ctime');if(!L||!t||view!=='soiree')return;const c=clockState(L);const m=Math.floor(c.rem/60000),s=Math.floor(c.rem%60000/1000);t.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');t.classList.toggle('warn',c.running&&c.rem<60000);
+function tickClock(){const L=S.live;const t=$('#ctime')||$('#ltime');if(!L||!t||(view!=='soiree'&&view!=='live'))return;const c=clockState(L);const m=Math.floor(c.rem/60000),s=Math.floor(c.rem%60000/1000);t.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');t.classList.toggle('warn',c.running&&c.rem<60000);
   if(lastLvl!==-1&&c.lvl!==lastLvl){beep(3);render();}lastLvl=c.lvl;}
 setInterval(tickClock,250);
 
@@ -379,14 +379,14 @@ function nightForm({live,edit}){
     const btn=$('#nf-save');btn.disabled=true;btn.textContent='Enregistrement…';
     let ph=E?E.photo||null:null;const f=$('#nf-photo').files[0];if(f){ph=await upload(f)||ph;}
     const id=E?E.id:rid();const n={id,date:L?L.date:($('#nf-date').value||today()),host:L?L.host||'':$('#nf-host').value,entries:e,phoenix:$('#nf-phx').value||null,photo:ph,note:$('#nf-note').value.slice(0,140),created:E?E.created||Date.now():Date.now(),by:E?E.by||me:me};
-    if(E){['buyIn','elims','allins'].forEach(k=>{if(E[k]!==undefined)n[k]=E[k];});n.edited=Date.now();n.editedBy=me;}
-    if(L){n.buyIn=L.buyIn;n.elims=Object.entries(L.players).filter(([,p])=>p.outBy).map(([s,p])=>({victim:s,by:p.outBy}));n.allins={};Object.entries(L.players).forEach(([s,p])=>{if(p.allins)n.allins[s]=p.allins;});}
+    if(E){['buyIn','elims','allins','notes','debrief'].forEach(k=>{if(E[k]!==undefined)n[k]=E[k];});n.edited=Date.now();n.editedBy=me;}
+    if(L){n.buyIn=L.buyIn;n.elims=Object.entries(L.players).filter(([,p])=>p.outBy).map(([s,p])=>({victim:s,by:p.outBy}));n.allins={};Object.entries(L.players).forEach(([s,p])=>{if(p.allins)n.allins[s]=p.allins;});if((L.notes||[]).length)n.notes=L.notes;}
     try{const prev=belt().holder;await db.doc('nights/'+id).set(n);if(L)await db.doc('live/night').delete();closeModal();
-      if(E){toast('Soirée modifiée');return;}toast('Soirée enregistrée');const w=nightWinner(n);if(w)celebrate(w,prev);}
+      if(E){toast('Soirée modifiée');return;}toast('Soirée enregistrée');const w=nightWinner(n);if(w)celebrate(w,prev,id);}
     catch(err){btn.disabled=false;btn.textContent='Enregistrer la soirée';toast('Échec : '+(err.code||'erreur'));}};
 }
-function celebrate(w,prev){modal(`<div style="text-align:center"><div class="belt" style="max-width:420px;margin:0 auto">${beltSVG()}<span class="face" style="${photo(w)?`background-image:url('${photo(w)}')`:''}">${photo(w)?'':esc(ini(w))}</span></div>
-  <h1 style="margin-top:12px">${esc(nm(w))}</h1><p class="mute">${prev===w?'défend la Ceinture avec succès':'repart avec la Ceinture'}</p><button class="btn" data-close style="margin-top:14px">Champagne</button></div>`);for(let i=0;i<10;i++)setTimeout(()=>fly(pick(['🏆','🔥','💰','🥂'])),i*120);}
+function celebrate(w,prev,id){modal(`<div style="text-align:center"><div class="belt" style="max-width:420px;margin:0 auto">${beltSVG()}<span class="face" style="${photo(w)?`background-image:url('${photo(w)}')`:''}">${photo(w)?'':esc(ini(w))}</span></div>
+  <h1 style="margin-top:12px">${esc(nm(w))}</h1><p class="mute">${prev===w?'défend la Ceinture avec succès':'repart avec la Ceinture'}</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-close>Champagne</button>${id?`<button class="btn ghost" data-debrief="${esc(id)}">Le débrief</button>`:''}</div></div>`);for(let i=0;i<10;i++)setTimeout(()=>fly(pick(['🏆','🔥','💰','🥂'])),i*120);}
 
 function nightDetail(id){const n=S.nights.find(x=>x.id===id);if(!n)return;const net=nightNet(n);const rows=Object.entries(net).sort((a,b)=>b[1]-a[1]);
   modal(`<h2>Soirée du ${esc(fdate(n.date))}</h2><p class="mute">${n.host?'Chez '+esc(nm(n.host)):''}${n.note?' · « '+esc(n.note)+' »':''}</p>
@@ -394,7 +394,8 @@ function nightDetail(id){const n=S.nights.find(x=>x.id===id);if(!n)return;const 
   <div class="panel" style="margin-top:12px"><table><tbody>${rows.map(([s,v],i)=>`<tr><td class="rank">${i+1}</td><td><span class="who">${av(s)}${esc(nm(s))}${s===n.phoenix?' <span class="tag red">Phénix</span>':''}</span></td><td class="r small mute">${eurAbs(n.entries[s].in)} → ${eurAbs(n.entries[s].out)}</td><td class="r num ${v>=0?'pos':'neg'}">${eur(v)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:14px">Qui paie qui</h3>${transfersHTML(settle(net))}
   ${(n.elims||[]).length?`<h3 style="margin-top:14px">Exécutions</h3><p class="small">${n.elims.map(e=>esc(nm(e.victim))+' sorti par '+esc(nm(e.by))).join(' · ')}</p>`:''}
-  <div class="row" style="margin-top:16px"><button class="btn sm" data-editnight="${esc(n.id)}">Modifier</button>${isOwner||n.by===me?`<button class="btn ghost sm" data-delnight="${esc(n.id)}">Supprimer cette soirée</button>`:''}</div>`);}
+  ${(n.notes||[]).length?`<h3 style="margin-top:14px">Journal</h3><div class="journal small">${n.notes.map(x=>`<div class="jn">${av(x.by)}<div><span>${esc(x.text)}</span><time>${hhmm(x.at)}</time></div></div>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn sm" data-debrief="${esc(n.id)}">${n.debrief?'Le débrief':'Générer le débrief'}</button><button class="btn ghost sm" data-editnight="${esc(n.id)}">Modifier</button>${isOwner||n.by===me?`<button class="btn ghost sm" data-delnight="${esc(n.id)}">Supprimer cette soirée</button>`:''}</div>`);}
 
 /* ---------- SOUVENIRS ---------- */
 const KINDS={legend:'Coup légendaire',badbeat:'Bad beat',night:'Soirée'};
@@ -438,7 +439,7 @@ function rPlanning(el){const p=S.planning||{dates:[],items:[]};const ds=(p.dates
      <select id="phost" style="margin-top:8px"><option value="">—</option>${slots().map(s=>`<option value="${esc(s)}" ${p.host===s?'selected':''}>${esc(nm(s))}</option>`).join('')}</select></div>
     <div class="panel" style="margin-top:16px"><h3>Qui apporte quoi</h3>${(p.items||[]).map(it=>`<div class="item"><span>${esc(it.label)}</span>${it.by?`<span class="who" style="flex:none">${av(it.by)}${esc(nm(it.by))}</span>`:''}<button class="btn ghost sm" data-claim="${esc(it.id)}">${it.by===me?'Je lâche':'Je prends'}</button><button class="btn ghost sm" data-delitem="${esc(it.id)}" aria-label="Retirer">×</button></div>`).join('')||'<p class="mute small">Rien sur la liste.</p>'}
      <div class="row" style="margin-top:10px"><input id="newitem" maxlength="60" placeholder="Bières, chips, jetons…" style="flex:1;width:auto"><button class="btn sm" data-act="additem">Ajouter</button></div></div></div>
-  </div>`;
+  </div>${foodHTML()}`;
   $('#phost').onchange=e=>savePlan({host:e.target.value});}
 async function savePlan(patch){const p=Object.assign({dates:[],items:[],host:'',chosen:''},S.planning||{},patch);S.planning=p;render();try{await db.doc('planning/next').set(p);}catch(e){toast('Échec');}}
 
@@ -502,6 +503,122 @@ async function fetchMine(){const t=T();if(!t||!t.hand||!me){myCards=null;return;
   if(!(t.hand.players||[]).includes(me)){myCards=null;myCardsHand=t.handNo;return;}
   const {data}=await sb.from('hole_cards').select('hand_no,cards').eq('slot',me).maybeSingle();
   if(data&&data.hand_no===t.handNo){myCards=data.cards;myCardsHand=t.handNo;render();}else if(myCardsHand!==t.handNo){myCards=null;}}
+/* ================= BOUFFE (commande groupée, chacun paie sa part) ================= */
+const JAP={name:'Japonais',note:'Servis avec soupe et salade (+ riz pour N3, N4 et les compositions)',
+  menus:[{id:'N1',price:14.5,desc:'8 california saumon avocat, 8 california « Royal »'},{id:'N2',price:12.9,desc:'8 california saumon avocat, 8 maki printemps'},
+    {id:'N3',price:14.9,desc:'8 california saumon avocat, 6 sashimi saumon, 4 nêms poulet'},{id:'N4',price:14.9,desc:'4 california saumon avocat, 3 sashimi saumon, 2 sushi saumon, 4 nêms poulet'}],
+  compo:[{id:'MC2',n:2,price:11.8},{id:'MC3',n:3,price:14.8},{id:'MC4',n:4,price:17.8},{id:'MC5',n:5,price:20.8}],
+  plats:[{id:'p1',name:'6 raviolis poulet légumes'},{id:'p2',name:'8 california saumon avocat'},{id:'p3',name:'4 sushi',v:['variés','saumon']},
+    {id:'p4',name:'6 sashimi',v:['variés','saumon']},{id:'p5',name:'8 maki',v:['saumon','thon']},{id:'p6',name:'4 brochettes',sub:'poulet, boulette, bœuf fromage, aile'}]};
+const FOOD=()=>store.get('food/next')||{resto:'japonais',orders:{}};
+let foodDraft=null;
+const fprice=n=>n.toFixed(2).replace('.',',')+' €';
+function orderLabel(o){if(!o)return'';const m=JAP.menus.find(x=>x.id===o.menu);if(m)return m.id+(o.note?' · '+o.note:'');
+  const c=JAP.compo.find(x=>x.id===o.menu);if(!c)return'';const parts=(o.plats||[]).map(p=>{const pl=JAP.plats.find(x=>x.id===p.id);return (p.k>1?p.k+'× ':'')+(pl?pl.name:p.id)+(p.v?' '+p.v:'');});
+  return c.id+' : '+parts.join(', ')+(o.note?' · '+o.note:'');}
+function orderPrice(o){const m=JAP.menus.find(x=>x.id===o.menu)||JAP.compo.find(x=>x.id===o.menu);return m?m.price:0;}
+function foodHTML(){const F=FOOD();const mine=F.orders&&F.orders[me];
+  if(!foodDraft){foodDraft=mine?{menu:mine.menu,counts:Object.fromEntries((mine.plats||[]).map(p=>[p.id,p.k||1])),vars:Object.fromEntries((mine.plats||[]).filter(p=>p.v).map(p=>[p.id,p.v])),note:mine.note||''}:{menu:'',counts:{},vars:{},note:''};}
+  const d=foodDraft;const c=JAP.compo.find(x=>x.id===d.menu);const tot=Object.values(d.counts).reduce((a,b)=>a+b,0);
+  const who=slots();const done=who.filter(s=>F.orders&&F.orders[s]);
+  return `<div class="panel food" style="margin-top:18px"><div class="row" style="justify-content:space-between"><h3>Ce soir on mange · ${esc(JAP.name)}</h3><span class="tag">${done.length}/${who.length} commandes</span></div>
+   <p class="small mute">${esc(JAP.note)}</p>
+   <div class="fmenus">${JAP.menus.map(m=>`<button class="fm ${d.menu===m.id?'on':''}" data-fmenu="${m.id}"><b>${m.id}</b><span>${fprice(m.price)}</span><small>${esc(m.desc)}</small></button>`).join('')}
+    ${JAP.compo.map(m=>`<button class="fm compo ${d.menu===m.id?'on':''}" data-fmenu="${m.id}"><b>${m.id}</b><span>${fprice(m.price)}</span><small>${m.n} plats au choix</small></button>`).join('')}</div>
+   ${c?`<div class="fplats"><p class="small">Choisis <b>${c.n} plats</b> : <span class="${tot===c.n?'pos':tot>c.n?'neg':''}">${tot}/${c.n}</span></p>${JAP.plats.map(p=>`<div class="fp"><div><b>${esc(p.name)}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}${p.v&&d.counts[p.id]?`<div class="fv">${p.v.map(v=>`<button class="${(d.vars[p.id]||p.v[0])===v?'on':''}" data-fvar="${p.id}|${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}</div>
+     <div class="ctr"><button data-fcount="${p.id}|-1" aria-label="Retirer">−</button><span class="num">${d.counts[p.id]||0}</span><button data-fcount="${p.id}|1" aria-label="Ajouter" ${tot>=c.n?'disabled':''}>+</button></div></div>`).join('')}</div>`:''}
+   <div class="row" style="margin-top:12px"><input id="fnote" maxlength="60" placeholder="Sans wasabi, sauce sucrée…" value="${esc(d.note)}" style="flex:1;width:auto"><button class="btn sm" data-act="foodsave" ${!d.menu||(c&&tot!==c.n)?'disabled':''}>${mine?'Modifier ma commande':'Valider ma commande'}</button></div>
+   <div class="forders">${who.map(s=>{const o=F.orders&&F.orders[s];return `<div class="fo ${o?'':'none'}">${av(s)}<div><b>${esc(nm(s))}</b><span>${o?esc(orderLabel(o)):'Pas encore commandé'}</span></div>${o?`<em>${fprice(orderPrice(o))}</em>`:''}</div>`;}).join('')}</div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="foodcopy" ${done.length?'':'disabled'}>Copier la commande</button>${mine?'<button class="btn ghost sm" data-act="foodcancel">Annuler la mienne</button>':''}<button class="btn ghost sm" data-act="foodreset">Nouvelle commande</button></div></div>`;}
+function foodText(){const F=FOOD();const os=Object.entries(F.orders||{});const tally={};os.forEach(([,o])=>{const k=orderLabel(o);tally[k]=(tally[k]||0)+1;});
+  const lines=Object.entries(tally).map(([k,n])=>(n>1?n+' × ':'')+k);const tot=os.reduce((a,[,o])=>a+orderPrice(o),0);
+  return `Commande ${JAP.name} (${os.length} personnes)\n`+lines.map(l=>'- '+l).join('\n')+`\nTotal estimé : ${fprice(tot)}`;}
+
+/* ================= MODE SOIRÉE LIVE (QR code + micro) ================= */
+const strip=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const STOP=new Set(['le','la','les','de','du','des','l','d','un','une','et','a']);
+function aliases(){const out=[];Object.entries(S.players).forEach(([s,p])=>{const set=new Set();[p.name,p.pseudo,s.replace(/-/g,' ')].forEach(v=>{const n=strip(v);if(!n)return;set.add(n);n.split(' ').forEach(w=>{if(w.length>=3&&!STOP.has(w))set.add(w);});});
+  if(s==='ouri'){set.add('houri');set.add('ouri');}set.forEach(a=>out.push([a,s]));});
+  const cnt={};out.forEach(([a])=>cnt[a]=(cnt[a]||0)+1);return out.filter(([a])=>cnt[a]===1).sort((a,b)=>b[0].length-a[0].length);}
+function findPlayers(t){const found=[];let txt=' '+t+' ';aliases().forEach(([a,s])=>{let i=txt.indexOf(' '+a+' ');while(i>=0){if(!found.some(f=>f.i<=i&&i<f.i+f.len))found.push({s,i,len:a.length+1});i=txt.indexOf(' '+a+' ',i+1);}});
+  return found.sort((x,y)=>x.i-y.i);}
+function parseVoice(raw){const t=strip(raw);const ps=findPlayers(t);const acts=[];const inGame=s=>S.live&&S.live.players&&S.live.players[s];
+  if(/\b(pause)\b/.test(t))acts.push({type:'pause'});
+  else if(/\b(reprise|reprend|on reprend|go|c est reparti)\b/.test(t))acts.push({type:'resume'});
+  if(/niveau suivant|monte les blindes|blindes suivantes/.test(t))acts.push({type:'next'});
+  if(/\b(sorti|sortie|sort|elimine|eliminee|dehors|saute|out|eject|degomme|bute)\b/.test(t)&&ps.length){const pi=t.indexOf(' par ');let victim,killer=null;
+    if(pi>=0){victim=ps.find(p=>p.i<pi+1)||ps[0];killer=ps.find(p=>p.i>pi)||null;}
+    else if(ps.length>=2&&/\b(a sorti|a elimine|sort|elimine|a degomme|degomme|a bute|bute|a saute)\b/.test(t)&&!/\b(est|s est)\b/.test(t)){killer=ps[0];victim=ps[1];}
+    else victim=ps[0];
+    if(inGame(victim.s))acts.push({type:'out',s:victim.s,by:killer&&killer.s!==victim.s&&inGame(killer.s)?killer.s:null});}
+  else{if(/\b(recave|recaves|recavent|recavé|recaver|rachete|recharge|reprend une cave|une cave)\b/.test(t))ps.filter(p=>inGame(p.s)).forEach(p=>acts.push({type:'rebuy',s:p.s}));
+    if(/\b(tapis|all in|allin|fait tapis)\b/.test(t))ps.filter(p=>inGame(p.s)).forEach(p=>acts.push({type:'allin',s:p.s}));}
+  return acts;}
+function actLabel(a){return a.type==='rebuy'?nm(a.s)+' recave':a.type==='allin'?nm(a.s)+' fait tapis':a.type==='out'?nm(a.s)+' sorti'+(a.by?' par '+nm(a.by):''):a.type==='pause'?'Pause':a.type==='resume'?'Reprise':'Niveau suivant';}
+async function addLiveNote(text){if(!S.live)return;const L=JSON.parse(JSON.stringify(S.live));const acts=parseVoice(text);const c=clockState(L);
+  acts.forEach(a=>{const p=a.s&&L.players[a.s];
+    if(a.type==='rebuy'&&p){p.buyins++;if(p.out){p.out=false;p.outBy=null;}}
+    if(a.type==='allin'&&p)p.allins=(p.allins||0)+1;
+    if(a.type==='out'&&p){p.out=true;p.outBy=a.by||null;}
+    if(a.type==='pause'&&c.running)L.timer={before:c.el,running:false};
+    if(a.type==='resume'&&!c.running)L.timer={before:c.el,running:true,at:Date.now()};
+    if(a.type==='next'){const lv=Math.min(LEVELS.length-1,c.lvl+1);L.timer={before:lv*c.dur,running:c.running,at:Date.now()};lastLvl=lv;}});
+  L.notes=(L.notes||[]).concat({by:me,text:String(text).slice(0,300),at:Date.now(),acts:acts.map(actLabel)}).slice(-200);
+  S.live=L;render();await saveLive(L);toast(acts.length?'✓ '+acts.map(actLabel).join(' · '):'Noté dans le journal');}
+let rec=null,recOn=false;
+function micSupported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition);}
+function toggleMic(){const btn=$('#micBtn'),out=$('#micText');if(!micSupported()){toast('La dictée n’est pas dispo sur ce navigateur : écris ta note.');return;}
+  if(recOn&&rec){rec.stop();return;}
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;rec=new R();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let finalTxt='';rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalTxt+=r[0].transcript;else interim+=r[0].transcript;}if(out)out.textContent=(finalTxt+interim)||'…';};
+  rec.onstart=()=>{recOn=true;btn&&btn.classList.add('rec');if(out)out.textContent='Je t’écoute…';};
+  rec.onerror=e=>{if(e.error==='not-allowed')toast('Autorise le micro pour dicter.');};
+  rec.onend=()=>{recOn=false;btn&&btn.classList.remove('rec');const txt=finalTxt.trim();if(txt){if(out)out.textContent='« '+txt+' »';addLiveNote(txt);}else if(out)out.textContent='Appuie et parle';};
+  try{rec.start();}catch(e){toast('Micro indisponible');}}
+const MIC_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>';
+function rLive(el){const L=S.live;
+  if(!L||!L.players){el.innerHTML=`<div class="live"><h1>Mode soirée</h1><div class="empty">Pas de soirée en cours.<br><a class="btn" href="#soiree" style="margin-top:12px">Lancer une soirée</a></div>${foodHTML()}</div>`;return;}
+  const c=clockState(L);const [sb,bb]=LEVELS[c.lvl];const notes=(L.notes||[]).slice().reverse();
+  el.innerHTML=`<div class="live">
+   <div class="lclock clock"><div class="lvl">Niveau ${c.lvl+1}</div><div class="time" id="ltime">--:--</div><div class="blinds">${sb} / ${bb}</div>
+     <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" data-clk="toggle">${c.running?'Pause':'Démarrer'}</button><button class="btn ghost sm" data-clk="next">Niveau ▶</button></div></div>
+   <div class="mic panel"><button class="micbtn" id="micBtn" data-act="mic" aria-label="Dicter une info">${MIC_SVG}</button><div class="mictxt"><b id="micText">${micSupported()?'Appuie et parle':'Écris ta note'}</b><small>« Hugo recave » · « Massoud sorti par Antoine » · « Shedo fait tapis » · « pause »</small></div>
+     <form id="noteForm" class="row" style="flex-wrap:nowrap;margin-top:10px;width:100%"><input id="noteIn" maxlength="300" placeholder="Ou écris : bad beat de Houri sur la river…" style="flex:1;width:auto"><button class="btn sm">Noter</button></form></div>
+   <div class="plist">${Object.entries(L.players).map(([s,p])=>`<div class="prow ${p.out?'out':''}"><div class="who">${av(s)}<div><b>${esc(nm(s))}</b><div class="small mute">${p.buyins} cave${p.buyins>1?'s':''} · ${p.allins||0} tapis${p.out?' · sorti'+(p.outBy?' par '+esc(nm(p.outBy)):''):''}</div></div></div>
+     <div class="row" style="gap:6px;justify-content:flex-end"><button class="btn ghost sm" data-rb="${esc(s)}" data-d="1">+ Cave</button><button class="btn ghost sm" data-allin="${esc(s)}">Tapis</button>${p.out?`<button class="btn ghost sm" data-back="${esc(s)}">Revient</button>`:`<button class="btn red sm" data-out="${esc(s)}">Sorti</button>`}</div></div>`).join('')}</div>
+   <div class="panel" style="margin-top:14px"><h3>Journal de la soirée</h3>${notes.length?`<div class="journal">${notes.map(n=>`<div class="jn">${av(n.by)}<div><span>${esc(n.text)}</span>${(n.acts||[]).length?`<em>${esc(n.acts.join(' · '))}</em>`:''}<time>${hhmm(n.at)}</time></div></div>`).join('')}</div>`:'<p class="mute small">Rien encore. Dicte les moments forts, ils finiront dans le débrief.</p>'}</div>
+   ${foodHTML()}</div>`;
+  const f=$('#noteForm');if(f)f.onsubmit=e=>{e.preventDefault();const v=$('#noteIn').value.trim();if(!v)return;$('#noteIn').value='';addLiveNote(v);};
+  tickClock();}
+let qrLib=null;
+function loadQR(){return qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res(window.qrcode);const s=document.createElement('script');s.src='/vendor/qrcode.js';s.onload=()=>res(window.qrcode);s.onerror=rej;document.head.appendChild(s);}));}
+async function showQR(){const url=location.origin+'/#live';modal(`<div style="text-align:center"><h2>Mode soirée sur ton téléphone</h2><p class="mute">Scanne, entre le code du club, et c’est parti.</p><div id="qrBox" class="qrbox">…</div><p class="small" style="margin-top:10px;word-break:break-all">${esc(url)}</p><button class="btn ghost sm" data-act="copylive">Copier le lien</button></div>`);
+  try{const q=await loadQR();const g=q(0,'M');g.addData(url);g.make();$('#qrBox').innerHTML=g.createSvgTag({cellSize:6,margin:2});}catch(e){$('#qrBox').textContent='QR indisponible : utilise le lien.';}}
+
+/* ================= DÉBRIEF DE SOIRÉE ================= */
+function debriefTemplate(n){const net=nightNet(n);const rows=Object.entries(net).sort((a,b)=>b[1]-a[1]);if(!rows.length)return'Pas assez de données pour un débrief.';
+  const [w,wv]=rows[0],[l,lv]=rows[rows.length-1];const out=[];const bi=n.buyIn||0;
+  out.push(`## Débrief du ${fdate(n.date)}${n.host?' chez '+nm(n.host):''}`);
+  out.push(`**${nm(w)}** rafle la mise avec ${eur(wv)}.${n.phoenix===w?' Et il revient de loin : Phénix de la soirée.':''}`);
+  if(lv<0)out.push(`**${nm(l)}** finance la soirée : ${eur(lv)}. Merci pour ta générosité.`);
+  if(bi){const caves=Object.entries(n.entries).map(([s,e])=>[s,Math.round((+e.in||0)/bi)]).sort((a,b)=>b[1]-a[1]);if(caves[0]&&caves[0][1]>1)out.push(`Record de recaves : **${nm(caves[0][0])}** avec ${caves[0][1]} caves.`);}
+  const al=Object.entries(n.allins||{}).sort((a,b)=>b[1]-a[1]);if(al[0])out.push(`Kamikaze du soir : **${nm(al[0][0])}**, ${al[0][1]} tapis.`);
+  const kills={};(n.elims||[]).forEach(e=>{if(e.by)(kills[e.by]=kills[e.by]||[]).push(e.victim);});const k=Object.entries(kills).sort((a,b)=>b[1].length-a[1].length);
+  if(k[0])out.push(`Exécuteur de la soirée : **${nm(k[0][0])}** a sorti ${k[0][1].map(nm).join(', ')}.`);
+  const moments=(n.notes||[]).filter(x=>!(x.acts||[]).length||x.text.split(' ').length>4);
+  if(moments.length){out.push('### Ce qu’on retiendra');moments.slice(0,8).forEach(m=>out.push('- '+m.text+' ('+nm(m.by)+')'));}
+  out.push(pick(['Gégé : rendez-vous à la prochaine, et révisez vos probabilités.','Gégé : certains ont joué au poker, d’autres au loto.','Gégé : la Ceinture n’attend personne.']));
+  return out.join('\n\n');}
+function mdLite(t){return esc(t).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- (.*)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g,m=>'<ul>'+m+'</ul>').replace(/\n{2,}/g,'<br><br>').replace(/(<br>)+(?=<(h2|h3|ul))/g,'').replace(/(<\/(h2|h3|ul)>)(<br>)+/g,'$1');}
+async function openDebrief(id,regen){const n=S.nights.find(x=>x.id===id);if(!n)return;
+  if(n.debrief&&!regen){modal(`<div class="debrief">${mdLite(n.debrief)}</div><div class="row" style="margin-top:14px"><button class="btn ghost sm" data-copydebrief="${esc(id)}">Copier</button><button class="btn ghost sm" data-regendebrief="${esc(id)}">Régénérer</button></div>`);return;}
+  modal(`<div class="debrief"><h2>Débrief en préparation…</h2><p class="mute">Gégé relit le journal de la soirée.</p></div>`);
+  let text=null;
+  try{const {data,error}=await sb.functions.invoke('debrief',{body:{id}});if(!error&&data&&data.text)text=data.text;}catch(e){}
+  if(!text)text=debriefTemplate(n);
+  try{await db.doc('nights/'+id).update({debrief:text});}catch(e){}
+  modal(`<div class="debrief">${mdLite(text)}</div><div class="row" style="margin-top:14px"><button class="btn ghost sm" data-copydebrief="${esc(id)}">Copier</button><button class="btn ghost sm" data-regendebrief="${esc(id)}">Régénérer</button></div>`);}
+
 /* ---------- CHAT ---------- */
 /* Chat général : messages gardés (collection "chat"). Chat de table : messages en direct, affichés au-dessus du joueur. */
 const QUICK=['Tu bluffes !','Couche-toi 😂','Nice hand','GG','Je sens la sueur','All-in ou rien','Gégé triche','Bien joué champion'];
@@ -540,11 +657,17 @@ function react(e,from,id){if(seenFx.has(id))return;seenFx.add(id);fly(e,nm(from)
 
 /* ================= événements ================= */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-editnight],[data-delmem],[data-delmsg],[data-outby],[data-flip]');
+  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-editnight],[data-delmem],[data-delmsg],[data-outby],[data-flip],[data-fmenu],[data-fcount],[data-fvar],[data-copydebrief],[data-regendebrief],[data-debrief]');
   if(!t)return;const d=t.dataset;
   if(d.fire!==undefined){e.stopPropagation();const m=S.memories.find(x=>x.id===d.fire);if(!m||!me)return;const f=Object.assign({},m.fires||{});if(f[me])delete f[me];else{f[me]=1;fly('🔥');}
     try{await db.doc('memories/'+m.id).set(Object.assign({},m,{fires:f}));}catch(err){toast('Échec');}if(!$('#modal').hidden)setTimeout(()=>memDetail(m.id),150);return;}
   if(d.flip!==undefined){t.classList.toggle('flipped');return;}
+  if(d.fmenu){const n=$('#fnote');if(n)foodDraft.note=n.value;foodDraft.menu=foodDraft.menu===d.fmenu?'':d.fmenu;if(!JAP.compo.find(x=>x.id===foodDraft.menu)){foodDraft.counts={};foodDraft.vars={};}render();return;}
+  if(d.fcount){const [id,dd]=d.fcount.split('|');const n=$('#fnote');if(n)foodDraft.note=n.value;foodDraft.counts[id]=Math.max(0,(foodDraft.counts[id]||0)+(+dd));if(!foodDraft.counts[id])delete foodDraft.counts[id];render();return;}
+  if(d.fvar){const [id,v]=d.fvar.split('|');foodDraft.vars[id]=v;render();return;}
+  if(d.debrief){openDebrief(d.debrief,false);return;}
+  if(d.regendebrief){openDebrief(d.regendebrief,true);return;}
+  if(d.copydebrief){const n=S.nights.find(x=>x.id===d.copydebrief);if(n&&n.debrief)copyText(n.debrief.replace(/\*\*/g,'').replace(/^#+ /gm,''));return;}
   if(d.mode){boardMode=d.mode;render();}
   else if(d.prof)openProfile(d.prof);
   else if(d.night)nightDetail(d.night);
@@ -576,7 +699,17 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{if(e.target.id==='season'){season=e.target.value;render();}if(e.target.id==='buyin')setup.buyIn=Math.max(1,+e.target.value||20);if(e.target.id==='dur')setup.dur=+e.target.value;if(e.target.id==='host')setup.host=e.target.value;});
 $('#meBtn').onclick=()=>me&&openProfile(me);
 
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copié');}catch(e){modal('<h2>À copier</h2><textarea style="width:100%;min-height:200px">'+esc(t)+'</textarea>');}}
 const actions={
+  qrlive:showQR,
+  copylive:()=>copyText(location.origin+'/#live'),
+  mic:toggleMic,
+  foodsave:async()=>{const d=foodDraft;const n=$('#fnote');if(n)d.note=n.value.slice(0,60);const o={menu:d.menu,note:d.note||'',at:Date.now()};
+    if(JAP.compo.find(x=>x.id===d.menu))o.plats=Object.entries(d.counts).map(([id,k])=>{const pl=JAP.plats.find(x=>x.id===id);const r={id,k};if(pl&&pl.v)r.v=d.vars[id]||pl.v[0];return r;});
+    const F=JSON.parse(JSON.stringify(FOOD()));F.orders=F.orders||{};F.orders[me]=o;try{await db.doc('food/next').set(F);toast('Commande notée');}catch(e){toast('Échec');}render();},
+  foodcancel:async()=>{const F=JSON.parse(JSON.stringify(FOOD()));if(F.orders)delete F.orders[me];foodDraft=null;try{await db.doc('food/next').set(F);}catch(e){toast('Échec');}render();},
+  foodcopy:()=>copyText(foodText()),
+  foodreset:async t=>{if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Sûr ? Ça efface les commandes de tout le monde';return;}foodDraft=null;try{await db.doc('food/next').set({resto:'japonais',orders:{},reset:Date.now()});}catch(e){toast('Échec');}render();},
   past:()=>nightForm({live:false}),
   endnight:()=>nightForm({live:true}),
   addmem:memForm,
@@ -700,7 +833,7 @@ async function loadAll(){const {data,error}=await sb.from('docs').select('path,d
 /* ================= démarrage ================= */
 gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute">Le videur vérifie la liste…</p>`);
 (async()=>{
-  if(new URLSearchParams(location.search).has('demo')){me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
+  if(new URLSearchParams(location.search).has('demo')){window.__tapis={S,render,store,setMe:v=>{me=v;}};me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
   if(!SUPABASE_URL||/XXXX/.test(SUPABASE_URL)){gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le club n’est pas encore branché à sa base (config.js).</p>`);return;}
   sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   let {data:{session}}=await sb.auth.getSession();
@@ -720,6 +853,7 @@ gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute
   db.collection('onlineResults').onSnapshot(s=>{S.results=s.docs.map(d=>d.data());render();});
   db.collection('chat').onSnapshot(()=>render());
   db.doc('planning/next').onSnapshot(s=>{S.planning=s.exists?s.data():null;render();});
+  db.doc('food/next').onSnapshot(()=>{if(view==='planning'||view==='live')render();});
   db.doc('live/night').onSnapshot(s=>{S.live=s.exists?s.data():null;render();});
   db.doc('votes/online').onSnapshot(s=>{S.votes=s.exists?s.data():null;render();});
   db.doc('online/table').onSnapshot(s=>{const v=s.exists?s.data():null;const was=S.table;S.table=v;onTable(was);});

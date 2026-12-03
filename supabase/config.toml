@@ -2,3 +2,6 @@ project_id = "nxeazgwwafooqfbbfyxi"
 
 [functions.croupier]
 verify_jwt = true
+
+[functions.debrief]
+verify_jwt = true
