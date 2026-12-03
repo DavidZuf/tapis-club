@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a2e22">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="portraits/david-zuf.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tapis Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="gate" class="gate"></div>
+
+<div id="app" hidden>
+  <header class="top">
+    <a class="logo" href="#accueil"><span class="chip"></span>TAPIS <b>CLUB</b></a>
+    <nav class="nav" id="nav">
+      <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24"><path d="M5 4h14v5a7 7 0 0 1-14 0zM9 20h6M12 16v4M5 6H2v2a3 3 0 0 0 3 3M19 6h3v2a3 3 0 0 1-3 3"/></svg><span>Palmarès</span></a>
+      <a href="#soiree" data-v="soiree"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Soirée</span></a>
+      <a href="#enligne" data-v="enligne"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="17" rx="2"/><path d="M8 4V3h12a1 1 0 0 1 1 1v14h-5"/><path d="M9.5 10l2 2.5-2 2.5-2-2.5z"/></svg><span>En ligne</span></a>
+      <a href="#souvenirs" data-v="souvenirs"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>Souvenirs</span></a>
+      <a href="#planning" data-v="planning"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planning</span></a>
+    </nav>
+    <button class="me" id="meBtn" aria-label="Mon profil"></button>
+  </header>
+
+  <main>
+    <section class="view" id="v-accueil"></section>
+    <section class="view" id="v-soiree"></section>
+    <section class="view" id="v-enligne"></section>
+    <section class="view" id="v-souvenirs"></section>
+    <section class="view" id="v-planning"></section>
+  </main>
+  <div id="status" class="status" hidden></div>
+</div>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="fx" class="fx" aria-hidden="true"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

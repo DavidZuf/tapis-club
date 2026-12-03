@@ -1,0 +1,9 @@
+{
+  "name": "tapis-club",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "cmp web/poker.js supabase/functions/_shared/poker.js && node scripts/sim.mjs",
+    "dev": "npx serve web"
+  }
+}

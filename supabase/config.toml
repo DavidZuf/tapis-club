@@ -1,0 +1,4 @@
+project_id = "nxeazgwwafooqfbbfyxi"
+
+[functions.croupier]
+verify_jwt = true
