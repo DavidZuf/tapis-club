@@ -22,30 +22,32 @@ export const settings = (() => {
 function saveSettings() { try { localStorage.setItem('tapis.pk', JSON.stringify(settings)); } catch (e) {} }
 
 /* ---------- sons synthétisés (rien à télécharger) ---------- */
-let AC = null, ambNode = null, musicTimer = null;
+let AC = null, ambNode = null, musicTimer = null, MASTER = null;
+/* tous les sons passent par un bus doux : volume bas, aigus adoucis */
+function bus(a) { if (MASTER) return MASTER; const g = a.createGain(), f = a.createBiquadFilter(); g.gain.value = 0.32; f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 0.5; g.connect(f).connect(a.destination); MASTER = g; return g; }
 function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
 function noise(a, dur, freq, q, gain, type = 'bandpass', t0 = 0) {
   const len = Math.max(1, Math.floor(a.sampleRate * dur)), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = b; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
-  s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t0);
+  s.connect(f).connect(g).connect(bus(a)); s.start(a.currentTime + t0);
 }
 function tone(a, freq, dur, gain, type = 'sine', t0 = 0) {
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
-  o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(bus(a)); o.start(t); o.stop(t + dur + 0.05);
 }
 export function sfx(name) {
   if (!settings.sfx) return; const a = ac(); if (!a) return;
-  if (name === 'card') noise(a, 0.07, 2600, 0.8, 0.35, 'highpass');
-  if (name === 'flip') { noise(a, 0.05, 3200, 1, 0.3, 'highpass'); noise(a, 0.04, 1800, 1, 0.2, 'bandpass', 0.05); }
-  if (name === 'chip') { tone(a, 2400, 0.05, 0.12, 'triangle'); tone(a, 3100, 0.04, 0.08, 'triangle', 0.035); noise(a, 0.03, 5000, 2, 0.12, 'bandpass', 0.01); }
-  if (name === 'chips') { for (let i = 0; i < 5; i++) { tone(a, 2200 + Math.random() * 1400, 0.04, 0.08, 'triangle', i * 0.045); } }
-  if (name === 'turn') { tone(a, 880, 0.18, 0.12); tone(a, 1320, 0.25, 0.1, 'sine', 0.12); }
-  if (name === 'check') { noise(a, 0.05, 300, 1, 0.5, 'lowpass'); noise(a, 0.05, 300, 1, 0.4, 'lowpass', 0.11); }
-  if (name === 'fold') noise(a, 0.12, 1200, 0.6, 0.18, 'lowpass');
-  if (name === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(a, f, 0.35, 0.12, 'triangle', i * 0.09)); }
+  if (name === 'card') noise(a, 0.09, 1400, 0.7, 0.16, 'bandpass');
+  if (name === 'flip') noise(a, 0.08, 1100, 0.7, 0.14, 'bandpass');
+  if (name === 'chip') { tone(a, 1500, 0.07, 0.03, 'sine'); tone(a, 1900, 0.06, 0.02, 'sine', 0.05); }
+  if (name === 'chips') { for (let i = 0; i < 4; i++) tone(a, 1300 + Math.random() * 500, 0.06, 0.02, 'sine', i * 0.06); }
+  if (name === 'turn') { tone(a, 660, 0.35, 0.035); tone(a, 880, 0.45, 0.028, 'sine', 0.16); }
+  if (name === 'check') { noise(a, 0.06, 220, 0.7, 0.22, 'lowpass'); noise(a, 0.06, 220, 0.7, 0.18, 'lowpass', 0.13); }
+  if (name === 'fold') noise(a, 0.16, 600, 0.5, 0.08, 'lowpass');
+  if (name === 'win') { [523, 659, 784].forEach((f, i) => tone(a, f, 0.6, 0.03, 'sine', i * 0.12)); }
 }
 /* bruit feutré du club */
 export function setAmbience(on) {
@@ -55,8 +57,8 @@ export function setAmbience(on) {
   const len = a.sampleRate * 4, b = a.createBuffer(2, len, a.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3; } }
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0.05;
-  s.connect(f).connect(g).connect(a.destination); s.start(); ambNode = s;
+  s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.06;
+  s.connect(f).connect(g).connect(bus(a)); s.start(); ambNode = s;
 }
 /* petite boucle synthwave douce (Miami 85) */
 export function setMusic(on) {
@@ -67,9 +69,9 @@ export function setMusic(on) {
   const bar = () => {
     const ch = chords[step % 4]; const t = a.currentTime;
     ch.forEach(fq => { const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = fq; f.type = 'lowpass'; f.frequency.value = 900;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.018, t + 0.4); g.gain.linearRampToValueAtTime(0.0001, t + 2.3); o.connect(f).connect(g).connect(a.destination); o.start(t); o.stop(t + 2.4); });
-    for (let i = 0; i < 8; i++) tone(a, ch[i % 3] * 2, 0.18, 0.025, 'square', i * 0.3);
-    tone(a, ch[0] / 2, 1.1, 0.06, 'triangle'); tone(a, ch[0] / 2, 1.1, 0.05, 'triangle', 1.2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + 0.6); g.gain.linearRampToValueAtTime(0.0001, t + 2.3); o.connect(f).connect(g).connect(bus(a)); o.start(t); o.stop(t + 2.4); });
+    for (let i = 0; i < 8; i++) tone(a, ch[i % 3] * 2, 0.22, 0.012, 'triangle', i * 0.3);
+    tone(a, ch[0] / 2, 1.1, 0.035, 'sine'); tone(a, ch[0] / 2, 1.1, 0.03, 'sine', 1.2);
     step++;
   };
   bar(); musicTimer = setInterval(bar, 2400);
