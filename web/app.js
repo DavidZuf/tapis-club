@@ -176,7 +176,7 @@ function drawChart(svg,leg){
 function futCard(p,{mini=false,flip=true}={}){
   const st=p.stats||{};const ovr=p.ovr||0;const tier=ovr>=80?'':ovr>=65?'silver':'red';
   const u=safeUrl(p.photo);
-  return `<div class="fut ${mini?'mini':''} ${tier} ${flip?'flip':''}"><div class="in"><div class="face back"><span class="chip"></span></div>
+  return `<div class="fut ${mini?'mini':''} ${tier} ${flip?'flip':''}"><div class="in"><div class="face back"><img src="logo.webp" alt="" class="futlogo"></div>
   <div class="face front"><div class="ovr"><b>${ovr}</b><span>${esc(p.poste||'')}</span></div>
   <div class="ph" style="${u?`background-image:url('${u}')`:''}">${u?'':esc((p.pseudo||p.name||'?')[0].toUpperCase())}</div>
   <div class="nm">${esc(p.pseudo||p.name||'')}</div><div class="real">${esc(p.name||'')}</div>
@@ -511,7 +511,7 @@ let ob={step:'code',slot:null,name:'',pseudo:'',photo:null,stats:null,rerolls:0}
 
 function gate(html){setBg(GATE_BG);$('#gate').innerHTML=`<div class="box">${html}</div>`;$('#gate').hidden=false;$('#app').hidden=true;}
 const BOUNCER=`<svg class="bouncer" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="76" fill="#0a2e22" stroke="#2b1a10" stroke-width="6"/><path d="M30 160c4-34 24-50 50-50s46 16 50 50" fill="#141414"/><path d="M68 112l12 18 12-18" fill="#f6efe0"/><path d="M78 118h4l2 22h-8z" fill="#e5383b"/><ellipse cx="80" cy="70" rx="30" ry="34" fill="#c98a5c"/><path d="M50 60c0-22 60-22 60 0v-8c0-14-60-14-60 0z" fill="#141414"/><rect x="52" y="64" width="24" height="12" rx="4" fill="#141414"/><rect x="84" y="64" width="24" height="12" rx="4" fill="#141414"/><path d="M76 68h8" stroke="#141414" stroke-width="3"/><path d="M70 92q10 5 20 0" stroke="#7a4a2c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M112 76c6 0 6 10 0 10" fill="#c98a5c"/><path d="M114 78c4 2 4 8 0 10" stroke="#f2c14e" stroke-width="2" fill="none"/></svg>`;
-function obCode(){gate(`${BOUNCER}<h1>Halte. T’es sur la liste ?</h1><p class="mute">Tapis Club, réservé aux habitués. Donne le code.</p>
+function obCode(){gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo"><div class="bouncer-sm">${BOUNCER}</div><h1>Halte. T’es sur la liste ?</h1><p class="mute">Tapis Club, réservé aux habitués. Donne le code.</p>
   <form id="codef"><input class="codein" id="code" autocomplete="off" autocapitalize="characters" aria-label="Code secret"><button class="btn" style="width:100%">Entrer</button></form><p id="refus" class="mute" style="min-height:1.5em;margin-top:12px"></p>`);
   $('#code').focus();
   $('#codef').onsubmit=async e=>{e.preventDefault();const c=$('#code').value;const {data:ok}=await sb.rpc('check_code',{p_code:c});
@@ -585,7 +585,7 @@ db={doc:docRef,collection:colRef};
 async function loadAll(){const {data,error}=await sb.from('docs').select('path,data');if(error)throw error;store.clear();(data||[]).forEach(r=>store.set(r.path,r.data));emit('*');}
 
 /* ================= démarrage ================= */
-gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le videur vérifie la liste…</p>`);
+gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute">Le videur vérifie la liste…</p>`);
 (async()=>{
   if(new URLSearchParams(location.search).has('demo')){me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
   if(!SUPABASE_URL||/XXXX/.test(SUPABASE_URL)){gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le club n’est pas encore branché à sa base (config.js).</p>`);return;}

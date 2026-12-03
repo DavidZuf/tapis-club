@@ -106,7 +106,7 @@ export function createTable(root, opts) {
       </div>
     </div>
     <div class="pk-stage"><div class="pk-table" id="pkTable">
-      <div class="pk-rail"><div class="pk-felt"><div class="pk-mono">TAPIS CLUB<small>Miami · 1985</small></div></div></div>
+      <div class="pk-rail"><div class="pk-felt"><img class="pk-logo" src="logo.webp" alt=""></div></div>
       <div class="pk-gege" id="pkGege">${GEGE}<span class="bubble" id="pkBubble">Faites vos jeux.</span></div>
       <div class="pk-board" id="pkBoard">${[0, 1, 2, 3, 4].map(i => `<div class="slot" data-i="${i}">${cardHTML(null)}</div>`).join('')}</div>
       <div class="pk-pots" id="pkPots"></div>
