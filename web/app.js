@@ -82,6 +82,7 @@ function badges(){
   B.push({id:'chs',t:'Le Chasseur',d:'Le plus d’éliminations',s:c&&c[0],v:c&&c[1]+' victimes'});
   B.push({id:'bb',t:'Bad Beat de l’année',d:'Le souvenir le plus douloureux',s:bb&&bb.victim,v:bb&&bb.title});
   return B;}
+const CHIPCOL={kam:'#e5383b',roc:'#5d6d7e',phx:'#ff7a1a',mec:'#c9932f',chs:'#1c1c1c',bb:'#1f5fbf'};
 const ICONS={kam:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="14" r="6"/><path d="M14 9l3-3M17 3v3h3M19 8l2-1"/></svg>',
   roc:'<svg viewBox="0 0 24 24" fill="none" stroke="#a7c2b4" stroke-width="2" stroke-linejoin="round"><path d="M3 19l4-8 3 3 4-8 7 13z"/></svg>',
   phx:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5383b" stroke-width="2" stroke-linecap="round"><path d="M12 21c-4 0-6-3-6-6 0-4 4-5 3-10 3 2 4 4 4 6 1-1 1-3 1-4 3 3 4 5 4 8 0 3-2 6-6 6z"/></svg>',
@@ -153,7 +154,11 @@ function rAccueil(el){
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>La courbe de la honte</h2><button class="btn ghost sm" data-act="fullchart">Plein écran</button></div>
     <div class="panel" id="chartBox"><div class="fig" id="chart"><svg></svg></div><div class="legend" id="legend"></div></div></div>
 
-  <div class="sec"><h2>Les badges de la saison</h2><div class="badges">${B.map(x=>`<div class="badge"><span class="ic">${ICONS[x.id]}</span><div><b>${esc(x.t)}</b><span class="small mute">${esc(x.d)}</span><div>${x.s?`<span class="who" style="margin-top:4px">${av(x.s)}<span>${esc(nm(x.s))} <span class="small mute">· ${esc(x.v)}</span></span></span>`:'<span class="small mute">Personne pour l’instant</span>'}</div></div></div>`).join('')}</div></div>
+  <div class="sec"><h2>Les badges de la saison</h2><p class="mute small" style="margin:-6px 0 14px">Touche un jeton pour le retourner.</p><div class="chips">${B.map((x,i)=>{const col=CHIPCOL[x.id]||'#e5383b';const u=x.s?photo(x.s):'';
+    return `<button class="bchip ${x.s?'':'nobody'}" style="--c:${col};--d:${i}" data-flip aria-label="${esc(x.t)}"><span class="float"><span class="coin">
+      <span class="cface front"><span class="edge"></span><span class="ring"></span><span class="inner"><span class="bic">${ICONS[x.id]}</span>${x.s?`<span class="bav" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(ini(x.s))}</span>`:'<span class="bav q">?</span>'}</span></span>
+      <span class="cface back"><span class="edge"></span><span class="ring"></span><span class="inner"><small>${esc(x.d)}</small>${x.v?`<b>${esc(x.v)}</b>`:'<b>À prendre</b>'}</span></span>
+    </span></span><b class="bt">${esc(x.t)}</b><span class="bh">${x.s?esc(nm(x.s)):'Personne pour l\u2019instant'}</span></button>`;}).join('')}</div></div>
 
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>Historique des soirées</h2><button class="btn ghost sm" data-act="past">Saisir une soirée passée</button></div>
     ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(n.entries||{}).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
@@ -435,10 +440,11 @@ function react(e,from,id){if(seenFx.has(id))return;seenFx.add(id);fly(e,nm(from)
 
 /* ================= événements ================= */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-delmem],[data-delmsg],[data-outby]');
+  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-delmem],[data-delmsg],[data-outby],[data-flip]');
   if(!t)return;const d=t.dataset;
   if(d.fire!==undefined){e.stopPropagation();const m=S.memories.find(x=>x.id===d.fire);if(!m||!me)return;const f=Object.assign({},m.fires||{});if(f[me])delete f[me];else{f[me]=1;fly('🔥');}
     try{await db.doc('memories/'+m.id).set(Object.assign({},m,{fires:f}));}catch(err){toast('Échec');}if(!$('#modal').hidden)setTimeout(()=>memDetail(m.id),150);return;}
+  if(d.flip!==undefined){t.classList.toggle('flipped');return;}
   if(d.mode){boardMode=d.mode;render();}
   else if(d.prof)openProfile(d.prof);
   else if(d.night)nightDetail(d.night);
