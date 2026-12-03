@@ -180,6 +180,40 @@ ${[-1,1].map(k=>`<g transform="translate(${cx} ${cy}) scale(${k} 1)">${Array.fro
 <g clip-path="url(#plates)"><rect class="belt-shine" x="-140" y="0" width="120" height="260" fill="url(#shine)" transform="skewX(-18)"/></g>
 </svg>`;}
 
+
+/* ---------- badges : de vrais jetons de casino ---------- */
+document.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest('.bchip');document.querySelectorAll('.bchip.tilt').forEach(x=>{if(x!==b){x.classList.remove('tilt');const c=x.querySelector('.coin');c.style.removeProperty('--rx');c.style.removeProperty('--ry');}});
+  if(!b||b.classList.contains('flipped'))return;const c=b.querySelector('.coin');const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  b.classList.add('tilt');c.style.setProperty('--ry',(x*36).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*36).toFixed(1)+'deg');},{passive:true});
+const BADGE_RULE={kam:'Celui qui fait tapis le plus souvent, en soirée comme en ligne.',roc:'Le plus haut taux de mains couchées en ligne (10 mains minimum).',phx:'Gagner une soirée ou une partie après être tombé à moins de 10 % de son tapis.',mec:'Le plus gros perdant cumulé de la saison. Merci pour ta générosité.',chs:'Le plus d’éliminations : en soirée (qui a sorti qui) et en ligne.',bb:'La victime du bad beat le plus « enflammé » des souvenirs.'};
+function badgeChip(x,i){const col=CHIPCOL[x.id]||'#e5383b';const u=x.s?photo(x.s):'';const id='bc'+i;
+  const arc=(r,top)=>top?`M ${100-r} 100 A ${r} ${r} 0 0 1 ${100+r} 100`:`M ${100-r} 100 A ${r} ${r} 0 0 0 ${100+r} 100`;
+  const inserts=Array.from({length:8},(_,k)=>`<rect x="92" y="4" width="16" height="22" rx="3" fill="#f6efe0" transform="rotate(${k*45} 100 100)"/><rect x="95.5" y="8" width="9" height="14" rx="1.5" fill="${col}" opacity=".55" transform="rotate(${k*45} 100 100)"/>`).join('');
+  const dots=Array.from({length:24},(_,k)=>`<circle cx="100" cy="31" r="1.3" fill="#f6efe0" opacity=".7" transform="rotate(${k*15+7.5} 100 100)"/>`).join('');
+  const face=(content)=>`<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
+      <radialGradient id="${id}b" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}e" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#070707"/></radialGradient>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#d9a637"/><stop offset="1" stop-color="#9c6716"/></linearGradient>
+      <clipPath id="${id}c"><circle cx="100" cy="100" r="33"/></clipPath>
+      <path id="${id}t" d="${arc(54,true)}"/><path id="${id}u" d="${arc(62,false)}"/></defs>
+    <circle cx="100" cy="100" r="98" fill="${col}"/>
+    <g class="rim">${inserts}${dots}</g>
+    <circle cx="100" cy="100" r="98" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="3"/>
+    <circle cx="100" cy="100" r="74" fill="url(#${id}g)"/>
+    <circle cx="100" cy="100" r="70" fill="url(#${id}e)"/>
+    <circle cx="100" cy="100" r="66" fill="none" stroke="#d9a637" stroke-width=".8" stroke-dasharray="2 2.5"/>
+    ${content}
+    <circle cx="100" cy="100" r="98" fill="url(#${id}b)"/></svg>`;
+  const front=face(`<text font-family="Denora, Georgia, serif" font-size="13" letter-spacing="2" fill="url(#${id}g)"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(x.t.toUpperCase())}</textPath></text>
+    ${x.s?`<circle cx="100" cy="100" r="36" fill="url(#${id}g)"/>${u?`<image href="${esc(u)}" x="67" y="67" width="66" height="66" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}c)"/>`:`<circle cx="100" cy="100" r="33" fill="#123d2e"/><text x="100" y="111" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="30" fill="#f2c14e">${esc(ini(x.s))}</text>`}`
+      :`<circle cx="100" cy="100" r="34" fill="none" stroke="#a7c2b4" stroke-width="1.5" stroke-dasharray="4 4"/><text x="100" y="112" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="34" fill="#a7c2b4">?</text>`}
+    <g transform="translate(100 150) scale(.62) translate(-12 -12)">${ICONS[x.id].replace('<svg viewBox="0 0 24 24"','<svg width="24" height="24" viewBox="0 0 24 24"')}</g>`);
+  const back=face(`<text x="100" y="78" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="12" letter-spacing="2" fill="url(#${id}g)">${esc(x.t.toUpperCase())}</text>
+    <foreignObject x="48" y="84" width="104" height="58"><div xmlns="http://www.w3.org/1999/xhtml" class="rule">${esc(BADGE_RULE[x.id]||x.d)}</div></foreignObject>
+    <text x="100" y="156" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="14" fill="#f2c14e">${esc(x.v||'À prendre')}</text>`);
+  return `<button class="bchip ${x.s?'owned':'nobody'}" style="--c:${col};--d:${i}" data-flip aria-label="${esc(x.t)} : ${x.s?esc(nm(x.s)):'personne'}"><span class="float"><span class="coin">
+    <span class="cface front">${front}</span><span class="cface back">${back}</span></span><span class="shadow"></span></span>
+    <b class="bt">${esc(x.t)}</b><span class="bh">${x.s?`<b>${esc(nm(x.s))}</b> · ${esc(x.v||'')}`:'Personne pour l’instant'}</span></button>`;}
 function rAccueil(el){
   if(!season)season=seasons()[0];
   const b=belt(),ct=cashTable(),pt=pointsTable(),B=badges();
@@ -207,11 +241,7 @@ function rAccueil(el){
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>La courbe de la honte</h2><button class="btn ghost sm" data-act="fullchart">Plein écran</button></div>
     <div class="panel" id="chartBox"><div class="fig" id="chart"><svg></svg></div><div class="legend" id="legend"></div></div></div>
 
-  <div class="sec"><h2>Les badges de la saison</h2><p class="mute small" style="margin:-6px 0 14px">Touche un jeton pour le retourner.</p><div class="chips">${B.map((x,i)=>{const col=CHIPCOL[x.id]||'#e5383b';const u=x.s?photo(x.s):'';
-    return `<button class="bchip ${x.s?'':'nobody'}" style="--c:${col};--d:${i}" data-flip aria-label="${esc(x.t)}"><span class="float"><span class="coin">
-      <span class="cface front"><span class="edge"></span><span class="ring"></span><span class="inner"><span class="bic">${ICONS[x.id]}</span>${x.s?`<span class="bav" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(ini(x.s))}</span>`:'<span class="bav q">?</span>'}</span></span>
-      <span class="cface back"><span class="edge"></span><span class="ring"></span><span class="inner"><small>${esc(x.d)}</small>${x.v?`<b>${esc(x.v)}</b>`:'<b>À prendre</b>'}</span></span>
-    </span></span><b class="bt">${esc(x.t)}</b><span class="bh">${x.s?esc(nm(x.s)):'Personne pour l\u2019instant'}</span></button>`;}).join('')}</div></div>
+  <div class="sec"><h2>Les badges de la saison</h2><p class="mute small" style="margin:-6px 0 18px">Survole un jeton pour le faire briller, touche-le pour le retourner.</p><div class="chips">${B.map((x,i)=>badgeChip(x,i)).join('')}</div></div>
 
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>Historique des soirées</h2><button class="btn ghost sm" data-act="past">Saisir une soirée passée</button></div>
     ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(n.entries||{}).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
@@ -288,7 +318,7 @@ function rSoiree(el){
     if(!setup.players.length)setup.players=slots();
     el.innerHTML=`<h1>Nouvelle soirée</h1><p class="mute">L’app tient le minuteur, les recaves et calcule qui doit combien à qui à la fin.</p>
     <div class="grid2" style="margin-top:18px"><div class="panel">
-      <label>Qui est là ?</label><div class="toggles">${slots().map(s=>`<button data-tog="${esc(s)}" class="${setup.players.includes(s)?'on':''}">${esc(nm(s))}</button>`).join('')||'<span class="mute">Aucun joueur inscrit</span>'}</div>
+      <label>Qui est là ?</label><div class="toggles ppl">${slots().map(s=>`<button data-tog="${esc(s)}" class="${setup.players.includes(s)?'on':''}" aria-pressed="${setup.players.includes(s)}">${av(s)}<span>${esc(nm(s))}</span></button>`).join('')||'<span class="mute">Aucun joueur inscrit</span>'}</div>
       <div class="row" style="margin-top:6px"><div style="flex:1"><label for="buyin">Cave (€)</label><input id="buyin" type="number" min="1" step="1" inputmode="decimal" value="${setup.buyIn}"></div>
       <div style="flex:1"><label for="dur">Niveau de blindes</label><select id="dur">${[[12,'Turbo · 12 min'],[20,'Classique · 20 min'],[30,'Tranquille · 30 min']].map(([v,l])=>`<option value="${v}" ${setup.dur==v?'selected':''}>${l}</option>`).join('')}</select></div></div>
       <label for="host">Qui reçoit ?</label><select id="host"><option value="">—</option>${slots().map(s=>`<option value="${esc(s)}" ${(setup.host||(S.planning&&S.planning.host))===s?'selected':''}>${esc(nm(s))}</option>`).join('')}</select>

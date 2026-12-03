@@ -299,31 +299,34 @@ body.withbar main{padding-bottom:190px}
 .bouncer-sm .bouncer{width:84px;height:84px;margin-top:-28px;position:relative}
 .futlogo{width:72%;height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 
-/* badges en jetons */
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px;justify-items:center}
-.bchip{border:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;cursor:pointer;perspective:800px;width:100%}
-.bchip .float{display:block;animation:bob 4.2s ease-in-out infinite;animation-delay:calc(var(--d)*-.7s)}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
-.bchip .coin{position:relative;display:block;width:clamp(116px,13vw,146px);aspect-ratio:1;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.3,.5,1);animation:wobble 9s ease-in-out infinite;animation-delay:calc(var(--d)*-1.3s)}
-@keyframes wobble{0%,100%{transform:rotateY(-14deg)}50%{transform:rotateY(14deg)}}
-.bchip:hover .coin,.bchip.flipped .coin{animation:none;transform:rotateY(180deg)}
-.bchip:focus-visible{outline:none}.bchip:focus-visible .coin{filter:drop-shadow(0 0 0 3px var(--gold))}
-.cface{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 26px rgba(0,0,0,.55),inset 0 -5px 10px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.18)}
-.cface.back{transform:rotateY(180deg)}
-.edge{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(var(--c) 0 30deg,#f6efe0 30deg 45deg);animation:spin 22s linear infinite}
-.bchip:nth-child(even) .edge{animation-direction:reverse}
+/* badges en jetons de casino */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 16px;justify-items:center}
+.bchip{border:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;cursor:pointer;perspective:900px;width:100%}
+.bchip .float{position:relative;display:block;animation:bob 4.6s ease-in-out infinite;animation-delay:calc(var(--d)*-.8s)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.bchip .coin{position:relative;display:block;width:clamp(128px,14vw,160px);aspect-ratio:1;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.5,1);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.bchip .coin::before{content:"";position:absolute;inset:0;border-radius:50%;transform:translateZ(-6px);background:color-mix(in srgb,var(--c) 55%,#000);box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.bchip.tilt .coin{transition:transform .15s ease-out}
+.bchip.flipped .coin{transform:rotateY(180deg)}
+.cface{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 0 rgba(0,0,0,.35);transform:translateZ(1px)}
+.cface svg{width:100%;height:100%;display:block}
+.cface.back{transform:rotateY(180deg) translateZ(7px)}
+.cface .rim{transform-origin:100px 100px;animation:spin 26s linear infinite}
+.bchip:nth-child(even) .rim{animation-direction:reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
-.cface .ring{position:absolute;inset:11%;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 0 0 5px rgba(0,0,0,.25)}
-.cface .inner{position:absolute;inset:19%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#2a2a2a,#0c0c0c);border:2px dashed rgba(246,239,224,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:6px}
-.bic svg{width:26px;height:26px}
-.bav{width:42%;aspect-ratio:1;border-radius:50%;background:#123d2e center/cover;border:2px solid var(--gold);display:grid;place-items:center;font-family:Denora,Georgia,serif;color:var(--gold);font-size:16px}
-.bav.q{border-style:dashed;color:var(--mute);border-color:var(--mute)}
-.cface.back .inner small{font-size:11px;line-height:1.2;color:var(--mute)}
-.cface.back .inner b{font-family:Denora,Georgia,serif;font-weight:400;color:var(--gold);font-size:15px;line-height:1.1}
-.bt{font-family:Denora,Georgia,serif;font-weight:400;font-size:19px;margin-top:8px;text-align:center}
+.cface .rule{font:11px/1.25 Rubik,sans-serif;color:#d8e6dd;text-align:center;display:flex;align-items:center;justify-content:center;height:100%}
+.bchip .shadow{position:absolute;left:12%;right:12%;bottom:-16px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);animation:shadow 4.6s ease-in-out infinite;animation-delay:calc(var(--d)*-.8s)}
+@keyframes shadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.82);opacity:.55}}
+.bchip.owned .cface{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 18px color-mix(in srgb,var(--c) 65%,transparent)}
+.bchip.owned:hover .cface{box-shadow:0 3px 0 rgba(0,0,0,.35),0 0 26px rgba(242,193,78,.7)}
+.bchip:hover .float{animation-play-state:paused}
+.bchip:hover .coin{--lift:1}
+.bchip.nobody .cface svg{filter:grayscale(.75) brightness(.8)}
+.bchip:focus-visible{outline:none}.bchip:focus-visible .bt{text-decoration:underline}
+.bt{font-family:Denora,Georgia,serif;font-weight:400;font-size:20px;margin-top:12px;text-align:center}
 .bh{font-size:13px;color:var(--mute);text-align:center;margin-top:-4px}
-.bchip.nobody .coin{filter:saturate(.35) brightness(.85)}
-@media(prefers-reduced-motion:reduce){.bchip .float,.bchip .coin,.edge{animation:none!important}}
+.bh b{color:var(--ink);font-weight:600}
+@media(prefers-reduced-motion:reduce){.bchip .float,.bchip .shadow,.cface .rim{animation:none!important}}
 
 /* la case du champion : après 3 s de survol, la pluie de billets apparaît */
 .champbox{position:relative;overflow:hidden;isolation:isolate;background:rgba(7,22,16,.74);border:2px solid var(--line);border-radius:22px;padding:18px 22px;--mx:50%;--my:50%;--px:0;--py:0}
@@ -347,3 +350,12 @@ body.withbar main{padding-bottom:190px}
 @keyframes beltshine{0%,55%{transform:skewX(-18deg) translateX(0)}85%,100%{transform:skewX(-18deg) translateX(860px)}}
 .belt svg{overflow:visible}
 @media(prefers-reduced-motion:reduce){.belt-shine{animation:none;opacity:0}}
+
+/* Soirée : qui est là, avec les photos */
+.toggles.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.toggles.ppl button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:16px;min-height:auto;transition:all .2s}
+.toggles.ppl .av{width:58px;height:58px;font-size:22px;border:3px solid transparent;transition:all .2s;filter:grayscale(.85) brightness(.75)}
+.toggles.ppl span{font-size:13px;line-height:1.15;text-align:center}
+.toggles.ppl button.on{background:rgba(242,193,78,.14);color:var(--ink);border-color:var(--gold)}
+.toggles.ppl button.on .av{border-color:var(--gold);filter:none;box-shadow:0 0 16px rgba(242,193,78,.45)}
+.toggles.ppl button.on span{color:var(--gold);font-weight:700}
