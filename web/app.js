@@ -511,7 +511,7 @@ function chatDot(){const d=$('#chatDot');if(!d)return;let seen=0;try{seen=+local
   d.hidden=!chatMsgs().some(m=>(m.at||0)>seen&&m.by!==me);}
 const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dday=t=>{const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Aujourd’hui':d.toDateString()===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
-function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><p class="mute">Ça reste. Chambrez.</p><div class="chatlist" id="chatList"></div>`;
+function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><div class="chatlist" id="chatList"></div>`;
   const list=$('#chatList');const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.dataset.init;
   const ms=chatMsgs();let lastDay='';
   list.innerHTML=ms.length?ms.map(m=>{const day=dday(m.at||0);const sep=day!==lastDay?`<div class="daysep">${esc(day)}</div>`:'';lastDay=day;const mine=m.by===me;
