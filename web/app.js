@@ -90,7 +90,7 @@ const ICONS={kam:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-w
 
 /* ================= rendu ================= */
 let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(doRender);}
-function doRender(){
+function doRender(){setBg(BG[view]);
   const el=$('#v-'+view);const ae=document.activeElement;
   if(ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
@@ -98,6 +98,11 @@ function doRender(){
   const mb=$('#meBtn');if(me){const u=photo(me);mb.style.backgroundImage=u?`url('${u}')`:'';mb.textContent=u?'':ini(me);}
   ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning})[view](el);
 }
+const BG={accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons'};
+const GATE_BG=['piscine','palmiers'][Math.floor(Math.random()*2)];
+let bgCur='',bgFlip=0;
+function setBg(name){if(!name||name===bgCur)return;bgCur=name;const ls=document.querySelectorAll('#bgphoto i');if(ls.length<2)return;
+  const next=ls[bgFlip^=1],prev=ls[bgFlip^1];const img=new Image();img.onload=()=>{next.style.backgroundImage=`url('/bg/${name}.jpg')`;next.classList.add('on');prev.classList.remove('on');};img.src='/bg/'+name+'.jpg';}
 function route(){const h=location.hash.slice(1);view=['accueil','soiree','enligne','souvenirs','planning'].includes(h)?h:'accueil';render();}
 window.addEventListener('hashchange',route);
 
@@ -484,7 +489,7 @@ const PS_B=['de la River','du Flop','au Tapis','Sans Paire','du 7-2','des Abysse
 const REFUS=['Le videur te regarde de haut en bas. Non.','Même pas en rêve, champion.','Ton nom n’est pas sur la liste.','Essaie encore. Ou va jouer au Uno.','Le videur fait craquer ses doigts.'];
 let ob={step:'code',slot:null,name:'',pseudo:'',photo:null,stats:null,rerolls:0};
 
-function gate(html){$('#gate').innerHTML=`<div class="box">${html}</div>`;$('#gate').hidden=false;$('#app').hidden=true;}
+function gate(html){setBg(GATE_BG);$('#gate').innerHTML=`<div class="box">${html}</div>`;$('#gate').hidden=false;$('#app').hidden=true;}
 const BOUNCER=`<svg class="bouncer" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="76" fill="#0a2e22" stroke="#2b1a10" stroke-width="6"/><path d="M30 160c4-34 24-50 50-50s46 16 50 50" fill="#141414"/><path d="M68 112l12 18 12-18" fill="#f6efe0"/><path d="M78 118h4l2 22h-8z" fill="#e5383b"/><ellipse cx="80" cy="70" rx="30" ry="34" fill="#c98a5c"/><path d="M50 60c0-22 60-22 60 0v-8c0-14-60-14-60 0z" fill="#141414"/><rect x="52" y="64" width="24" height="12" rx="4" fill="#141414"/><rect x="84" y="64" width="24" height="12" rx="4" fill="#141414"/><path d="M76 68h8" stroke="#141414" stroke-width="3"/><path d="M70 92q10 5 20 0" stroke="#7a4a2c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M112 76c6 0 6 10 0 10" fill="#c98a5c"/><path d="M114 78c4 2 4 8 0 10" stroke="#f2c14e" stroke-width="2" fill="none"/></svg>`;
 function obCode(){gate(`${BOUNCER}<h1>Halte. T’es sur la liste ?</h1><p class="mute">Tapis Club, réservé aux habitués. Donne le code.</p>
   <form id="codef"><input class="codein" id="code" autocomplete="off" autocapitalize="characters" aria-label="Code secret"><button class="btn" style="width:100%">Entrer</button></form><p id="refus" class="mute" style="min-height:1.5em;margin-top:12px"></p>`);

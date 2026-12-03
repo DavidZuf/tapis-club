@@ -245,3 +245,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:rgba(255,255,255,.04)}
 .winner h1{font-size:clamp(34px,7vw,52px);color:var(--gold)}
 .wsub{color:var(--mute);margin-top:4px}
 @keyframes crown{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+
+/* photos d'ambiance en fond, sous un voile vert */
+#bgphoto{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#bgphoto i{position:absolute;inset:-2%;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease;filter:saturate(.9) contrast(1.05);transform:scale(1.02)}
+#bgphoto i.on{opacity:1;animation:drift 40s ease-in-out infinite alternate}
+#bgphoto::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 50% 0%,rgba(18,74,56,.70),rgba(13,59,44,.82) 45%,rgba(8,36,27,.92)),
+  linear-gradient(180deg,rgba(10,46,34,.35),rgba(10,46,34,.6))}
+@keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.08) translate(-1.5%,-1%)}}
+.gate .box{background:rgba(10,46,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:24px;padding:24px 20px}
+.panel,.kpi,.badge,.prow,.date{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
