@@ -91,7 +91,13 @@ const ICONS={kam:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-w
 
 /* ================= rendu ================= */
 let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(doRender);}
-function doRender(){setBg(BG[view]);
+function renderRdv(){const el=$('#rdv');if(!el)return;const p=S.planning||{};const fd=d=>pd(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+  const host=p.host?' · chez '+nm(p.host):'';let main,sub;
+  if(p.chosen&&p.chosen>=today()){const n=until(p.chosen);main=fd(p.chosen)+host;sub=n===0?'C\u2019est ce soir':n===1?'Demain':'Dans '+n+' jours';}
+  else{const ds=(p.dates||[]).filter(x=>x.d>=today()).sort((a,b)=>Object.keys(b.votes||{}).length-Object.keys(a.votes||{}).length||a.d.localeCompare(b.d));
+    if(ds.length){main=fd(ds[0].d)+' ?';sub=Object.keys(ds[0].votes||{}).length+' dispo · vote';}else{main='Pas encore de date';sub='Propose une soirée';}}
+  el.innerHTML=`<small>Prochain rendez-vous</small><b>${esc(main)}</b><span>${esc(sub)}</span>`;}
+function doRender(){setBg(BG[view]);renderRdv();
   const el=$('#v-'+view);const ae=document.activeElement;
   if(view!=='chat'&&!(view==='enligne'&&(tableInst||practiceInst))&&ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
