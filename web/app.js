@@ -166,11 +166,17 @@ function rAccueil(el){
   drawChart($('#chart svg'),$('#legend'));
   armChamp($('#champbox'));
 }
-function armChamp(box){if(!box)return;let tm=null;
-  const pos=e=>{const r=box.getBoundingClientRect();const x=((e.clientX-r.left)/r.width*100),y=((e.clientY-r.top)/r.height*100);box.style.setProperty('--mx',x.toFixed(1)+'%');box.style.setProperty('--my',y.toFixed(1)+'%');box.style.setProperty('--px',((x-50)/50).toFixed(3));box.style.setProperty('--py',((y-50)/50).toFixed(3));};
-  const start=e=>{pos(e);clearTimeout(tm);tm=setTimeout(()=>{box.classList.add('rich');try{if(typeof splat==='function'){}}catch(err){}},3000);};
-  const stop=()=>{clearTimeout(tm);box.classList.remove('rich');};
-  box.addEventListener('pointerenter',start);box.addEventListener('pointermove',pos);box.addEventListener('pointerleave',stop);box.addEventListener('pointercancel',stop);}
+/* La case du champion se redessine dès que les données changent : on garde l'état du survol à part. */
+const champ={over:false,rich:false,tm:null,x:'50%',y:'50%',px:0,py:0};
+function armChamp(box){if(!box)return;box.style.setProperty('--mx',champ.x);box.style.setProperty('--my',champ.y);box.style.setProperty('--px',champ.px);box.style.setProperty('--py',champ.py);
+  if(champ.rich){box.classList.add('rich','instant');requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.remove('instant')));}}
+document.addEventListener('pointermove',e=>{const box=e.target.closest&&e.target.closest('#champbox');
+  if(box){const r=box.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    champ.x=x.toFixed(1)+'%';champ.y=y.toFixed(1)+'%';champ.px=((x-50)/50).toFixed(3);champ.py=((y-50)/50).toFixed(3);
+    box.style.setProperty('--px',champ.px);box.style.setProperty('--py',champ.py);if(!champ.rich){box.style.setProperty('--mx',champ.x);box.style.setProperty('--my',champ.y);}
+    if(!champ.over){champ.over=true;clearTimeout(champ.tm);champ.tm=setTimeout(()=>{if(!champ.over)return;champ.rich=true;const b=document.getElementById('champbox');if(b)b.classList.add('rich');},3000);}}
+  else if(champ.over){champ.over=false;champ.rich=false;clearTimeout(champ.tm);const b=document.getElementById('champbox');if(b)b.classList.remove('rich');}},{passive:true});
+document.addEventListener('pointerleave',()=>{champ.over=false;champ.rich=false;clearTimeout(champ.tm);const b=document.getElementById('champbox');if(b)b.classList.remove('rich');});
 let chartRO;
 function drawChart(svg,leg){
   if(!svg)return;const ns=sortedNights().filter(n=>inSeason(n.date));const box=svg.parentNode;

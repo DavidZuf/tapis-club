@@ -340,3 +340,5 @@ body.withbar main{padding-bottom:190px}
 @keyframes sheen{0%{opacity:1;transform:translateX(-120%)}100%{opacity:0;transform:translateX(120%)}}
 .champbox.rich .holder h1 span{text-shadow:0 0 24px rgba(242,193,78,.55)}
 @media(prefers-reduced-motion:reduce){.moneybg,.moneybg i{transition:none}.champbox.rich .moneybg i{animation:none}}
+
+.champbox.instant .moneybg,.champbox.instant .moneybg i{transition:none!important}.champbox.instant .sheen{animation:none!important}
