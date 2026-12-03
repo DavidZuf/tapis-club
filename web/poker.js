@@ -112,7 +112,8 @@ function act(t0,p,a,amt){
 }
 
 /* Le croupier révèle la suite (flop/turn/river) ou fait l'abattage. d = paquet privé, hole = cartes privées */
-function advance(t0,d,hole){
+/* one=true : une seule étape (une rue, ou l'abattage) — sert au déroulé carte par carte après un tapis */
+function advance(t0,d,hole,one){
   const t=clone(t0),h=t.hand;const n=h.players.length;
   while(h.need&&h.need!=='showdown'&&h.need!=='deal'){
     const ph=h.need;
@@ -125,6 +126,7 @@ function advance(t0,d,hole){
     const C=canAct(h);
     if(C.length>=2){h.toAct=nextActor(h,t.button);h.need=null;h.turnAt=Date.now();}
     else h.need={flop:'turn',turn:'river',river:'showdown'}[ph];
+    if(one)return{t};
   }
   if(h.need==='showdown'){
     const L=live(h);L.forEach(p=>h.shown[p]=hole[p]);
@@ -171,4 +173,7 @@ function potsOf(h){if(!h||!h.contrib)return[];const col={};Object.keys(h.contrib
   let prev=0;const pots=[];caps.forEach(c=>{let amt=0;Object.keys(col).forEach(p=>{amt+=Math.max(0,Math.min(col[p],c)-Math.min(col[p],prev));});
     if(amt>0)pots.push({amt,eligible:L.filter(p=>c===Infinity?!h.allin[p]||(h.contrib[p]||0)>=prev:(h.contrib[p]||0)>=c)});prev=c;});
   return pots;}
-export const Poker={potsOf,deck,best,bestCards,cmp,handName,newHand,act,advance,blindsFor,live,canAct,SUIT};
+/* Tapis suivi : plus personne ne peut miser, on retourne les cartes avant de dérouler le board */
+function isRunout(h){return !!(h&&h.need&&['flop','turn','river','showdown'].includes(h.need)&&live(h).length>=2&&canAct(h).length<2);}
+function revealAll(t0,hole){const t=clone(t0),h=t.hand;h.runout=true;h.runAt=Date.now();live(h).forEach(p=>{h.shown[p]=hole[p];});t.seq=(t.seq||0)+1;return{t};}
+export const Poker={isRunout,revealAll,potsOf,deck,best,bestCards,cmp,handName,newHand,act,advance,blindsFor,live,canAct,SUIT};

@@ -116,6 +116,7 @@ export function createTable(root, opts) {
       <div id="pkSeats"></div>
       <div class="pk-fx" id="pkFx"></div>
       <div class="pk-banner" id="pkBanner" hidden></div>
+      <div class="pk-show" id="pkShow" hidden></div>
     </div></div>
     <div class="pk-dock"><div class="pk-hero" id="pkHero"></div><div class="pk-act" id="pkAct"></div></div>
     <div class="pk-foot">
@@ -208,7 +209,7 @@ export function createTable(root, opts) {
     }
 
     renderBar(t, h); renderBoard(h, ph, newHand); renderPots(t, h); renderSeats(t, h, newHand); renderHero(t, h); renderActions(t, h); renderLog(t);
-    renderBanner(t, h);
+    renderBanner(t, h); renderShow(t, h);
     if (t.gege && (!p || !p.gege || p.gege.at !== t.gege.at)) { const b = $('#pkBubble'); b.textContent = cleanNames(t.gege.line); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
     else if (!p && t.gege) $('#pkBubble').textContent = cleanNames(t.gege.line);
 
@@ -415,6 +416,34 @@ export function createTable(root, opts) {
     const el = $('#pkLog'); const lines = (t.log || []).slice().reverse();
     el.innerHTML = lines.map(l => { const x = esc(cleanNames(l)); return /^Gégé :/.test(l) ? `<b>${x}</b>` : x; }).join('<br>');
   }
+  /* Grand affichage des cartes au centre : tapis suivi, abattage, ou cartes montrées */
+  let showKey = '';
+  function renderShow(t, h) {
+    const el = $('#pkShow');
+    const shown = Object.entries(h.shown || {}).filter(([p]) => (h.players || []).includes(p) && !(h.folded || {})[p]);
+    const on = shown.length > 0 && (h.runout || h.result || h.phase === 'showdown');
+    if (!on) { el.hidden = true; showKey = ''; tableEl.classList.remove('showing'); return; }
+    const board = h.board || [];
+    const winners = h.result ? h.result.winners.map(w => w.p) : [];
+    const win = winningFive(h);
+    const key = JSON.stringify([shown, board, winners, t.handNo]);
+    if (key === showKey) return;
+    const first = !showKey; const prevBoard = first ? 0 : (JSON.parse(showKey)[1] || []).length; showKey = key;
+    const label = h.result ? (winners.length > 1 ? 'Partage du pot' : (shown.length === 1 && !h.runout && Object.keys(h.best5 || {}).length === 0 ? 'Il montre' : 'Abattage')) : 'Tapis !';
+    const handOf = cs => { if (board.length >= 3) return Poker.handName(Poker.bestCards(cs.concat(board)).score); if (cs[0][0] === cs[1][0]) return 'Paire servie'; const R = '23456789TJQKA', hi = R.indexOf(cs[0][0]) > R.indexOf(cs[1][0]) ? cs[0][0] : cs[1][0]; return 'Hauteur ' + (hi === 'T' ? '10' : hi); };
+    el.innerHTML = `<div class="sh-label ${h.result ? '' : 'hot'}">${esc(label)}</div>
+      <div class="sh-row">${shown.map(([p, cs], i) => {
+        const u = photo(p), w = winners.includes(p);
+        const amt = w ? h.result.winners.find(x => x.p === p).a : 0;
+        return `<div class="sh-p ${w ? 'win' : h.result ? 'lose' : ''}"><div class="sh-who"><span class="av" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : esc(ini(p))}</span><b>${esc(name(p))}</b></div>
+          <div class="sh-cards">${cs.map((c, k) => cardHTML(c, 'show' + (first ? ' flip' : '') + (w && h.best5 && h.best5[p] && h.best5[p].includes(c) ? ' win' : ''))).join('')}</div>
+          <div class="sh-hand">${esc(handOf(cs))}${w ? ` <em>+${fmt(amt)}</em>` : ''}</div></div>`;
+      }).join('')}</div>
+      <div class="sh-board">${[0, 1, 2, 3, 4].map(i => cardHTML(board[i], 'md' + (board[i] && i >= prevBoard && !first ? ' flip' : '') + (board[i] && win ? (win.includes(board[i]) ? ' win' : ' dim') : ''))).join('')}</div>`;
+    el.querySelectorAll('.sh-cards .pc.flip').forEach((c, i) => { c.style.animationDelay = (i * 120) + 'ms'; });
+    el.hidden = false; tableEl.classList.add('showing');
+    if (first) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); shown.forEach((_, i) => setTimeout(() => sfx('flip'), i * 240)); }
+  }
   function renderBanner(t, h) {
     const b = $('#pkBanner');
     if (h.result) {
@@ -572,7 +601,10 @@ export function createPractice(root, opts) {
     table.update(t, hole && hole[me] && (h.players || []).includes(me) ? hole[me] : null);
     if (t.status === 'finished') { say(t.winner === me ? 'Bravo, tu as plumé les habitués.' : `${names[t.winner] || 'Tu'} gagne. On remet ça ?`); table.update(t, null); opts.onEnd && opts.onEnd(t.winner === me); return; }
     if (!h || h.need === 'deal') { timer = setTimeout(() => { deal(); step(); }, h ? 2600 : 400); return; }
-    if (h.need) { timer = setTimeout(() => { const r = Poker.advance(t, deck, hole); t = r.t; step(); }, 650); return; }
+    if (h.need) {
+      if (Poker.isRunout(h)) { timer = setTimeout(() => { if (!t.hand.runout) { t = Poker.revealAll(t, hole).t; say('TAPIS ! Cartes sur table.'); } else t = Poker.advance(t, deck, hole, true).t; step(); }, h.runout ? 1700 : 600); return; }
+      timer = setTimeout(() => { const r = Poker.advance(t, deck, hole); t = r.t; step(); }, 650); return;
+    }
     if (h.toAct && h.toAct !== me) {
       timer = setTimeout(() => { const p = t.hand.toAct; const [a, amt] = botMove(p); let r = Poker.act(t, p, a, amt); if (r.err) r = Poker.act(t, p, (t.hand.currentBet - (t.hand.bets[p] || 0)) > 0 ? 'call' : 'check'); if (!r.err) t = r.t; step(); }, 700 + Math.random() * 700);
     }

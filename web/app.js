@@ -738,6 +738,6 @@ setInterval(async()=>{const t=T();if(!sb||!me||!t||t.status!=='playing'||documen
 let lastTick=0;
 setInterval(()=>{const t=T();if(!me||!t||t.status!=='playing'||document.hidden)return;const h=t.hand;const now=Date.now();
   const lim=(t.turnMs||30000)+(((t.bank||{})[h&&h.toAct])??60000)+2000;
-  const due=!h||(h.need==='deal'&&now-(h.doneAt||0)>4700)||(h.toAct&&!h.need&&now-(h.turnAt||0)>lim);
-  if(due&&now-lastTick>2500){lastTick=now;croupier('tick');}},1000);
+  const due=!h||(h.need==='deal'&&now-(h.doneAt||0)>4700)||(h.toAct&&!h.need&&now-(h.turnAt||0)>lim)||(h.runout&&h.need&&h.need!=='deal'&&now-(h.runAt||0)>1800);
+  if(due&&now-lastTick>(h&&h.runout?1200:2500)){lastTick=now;croupier('tick');}},1000);
 }

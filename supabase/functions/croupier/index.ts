@@ -82,7 +82,12 @@ function auto(t: any, secret: { deck: string[]; hole: Record<string, string[]> }
   const h = t.hand;
   const outBefore = (t.out || []).length;
   if (h && h.need && ["flop", "turn", "river", "showdown"].includes(h.need)) {
-    t = Poker.advance(t, secret.deck, secret.hole).t;
+    if (Poker.isRunout(h)) {
+      // tapis suivi : on retourne d'abord les cartes, puis une rue par réveil (environ 1,8 s)
+      if (!h.runout) { t = Poker.revealAll(t, secret.hole).t; say(t, pick(["TAPIS ! Cartes sur table.", "Tapis suivi. On retourne tout.", "C'est l'heure de vérité, messieurs."])); return { t }; }
+      t = Poker.advance(t, secret.deck, secret.hole, true).t;
+      if (t.hand) t.hand.runAt = Date.now();
+    } else t = Poker.advance(t, secret.deck, secret.hole).t;
   }
   return comment(t, secret, outBefore);
 }
@@ -206,6 +211,10 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
     if (!cur || cur.status !== "playing") return {};
     const h = cur.hand;
     if (!h || (h.need === "deal" && now - (h.doneAt || 0) >= 4500)) return deal(clone(cur), players);
+    if (h.runout && h.need && h.need !== "deal" && now - (h.runAt || 0) >= 1700) {
+      const secret = await loadSecret(cur.handNo);
+      if (secret) return auto(clone(cur), secret);
+    }
     const limit = (cur.turnMs || TURN_MS) + ((cur.bank || {})[h.toAct] ?? BANK_MS) + 1500;
     if (h.toAct && !h.need && now - (h.turnAt || 0) > limit) {
       const p = h.toAct;
