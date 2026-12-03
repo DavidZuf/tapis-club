@@ -321,7 +321,7 @@ export function createTable(root, opts) {
     const bc = board.length >= 3 ? Poker.bestCards(mine.concat(board)) : null;
     const handName = bc ? Poker.handName(bc.score) : (mine[0][0] === mine[1][0] ? 'Paire servie' : (mine[0][1] === mine[1][1] ? 'Assorties' : 'Main de départ'));
     const win = winningFive(h);
-    el.innerHTML = `<div class="hero ${folded ? 'folded' : ''}">${mine.map(c => cardHTML(c, 'lg' + (win && win.includes(c) ? ' win' : ''))).join('')}
+    el.innerHTML = `<div class="pk-myhand ${folded ? 'folded' : ''}">${mine.map(c => cardHTML(c, 'lg' + (win && win.includes(c) ? ' win' : ''))).join('')}
       <div class="hn"><small>${folded ? 'Couché' : 'Ta main'}</small><b>${esc(handName)}</b>${bc && !folded ? `<span>${bc.five.map(c => (c[0] === 'T' ? '10' : c[0]) + SUIT[c[1]]).join(' ')}</span>` : ''}</div></div>`;
   }
 

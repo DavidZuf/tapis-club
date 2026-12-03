@@ -324,3 +324,19 @@ body.withbar main{padding-bottom:190px}
 .bh{font-size:13px;color:var(--mute);text-align:center;margin-top:-4px}
 .bchip.nobody .coin{filter:saturate(.35) brightness(.85)}
 @media(prefers-reduced-motion:reduce){.bchip .float,.bchip .coin,.edge{animation:none!important}}
+
+/* la case du champion : après 3 s de survol, la pluie de billets apparaît */
+.champbox{position:relative;overflow:hidden;isolation:isolate;background:rgba(7,22,16,.74);border:2px solid var(--line);border-radius:22px;padding:18px 22px;--mx:50%;--my:50%;--px:0;--py:0}
+.champbox>*:not(.moneybg):not(.sheen){position:relative;z-index:2}
+.moneybg{position:absolute;inset:0;z-index:0;pointer-events:none;clip-path:circle(0% at var(--mx) var(--my));transition:clip-path 1.3s cubic-bezier(.65,0,.35,1)}
+.moneybg i{position:absolute;inset:-8%;background:url('bg/billets.webp') center/cover no-repeat;filter:blur(14px) saturate(.6) brightness(.6);transform:scale(1.18) translate(calc(var(--px)*-14px),calc(var(--py)*-10px));transition:filter 1.6s ease,transform 1.6s cubic-bezier(.2,.8,.2,1)}
+.moneybg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,22,16,.2),rgba(7,22,16,.55) 45%,rgba(7,22,16,.8)),radial-gradient(70% 90% at var(--mx) var(--my),transparent,rgba(7,22,16,.55))}
+.champbox.rich{border-color:rgba(242,193,78,.7);box-shadow:0 0 0 1px rgba(242,193,78,.25),0 18px 50px rgba(0,0,0,.5),0 0 40px rgba(242,193,78,.18);transition:border-color .8s,box-shadow .8s}
+.champbox.rich .moneybg{clip-path:circle(150% at var(--mx) var(--my))}
+.champbox.rich .moneybg i{filter:blur(0) saturate(1) brightness(.95);transform:scale(1.04) translate(calc(var(--px)*-14px),calc(var(--py)*-10px));animation:drift-money 14s ease-in-out 1.6s infinite alternate}
+@keyframes drift-money{from{background-position:50% 50%}to{background-position:58% 44%}}
+.sheen{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,226,150,.28) 48%,transparent 60%);transform:translateX(-120%);opacity:0}
+.champbox.rich .sheen{animation:sheen 1.6s ease .9s forwards}
+@keyframes sheen{0%{opacity:1;transform:translateX(-120%)}100%{opacity:0;transform:translateX(120%)}}
+.champbox.rich .holder h1 span{text-shadow:0 0 24px rgba(242,193,78,.55)}
+@media(prefers-reduced-motion:reduce){.moneybg,.moneybg i{transition:none}.champbox.rich .moneybg i{animation:none}}

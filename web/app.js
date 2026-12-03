@@ -132,7 +132,7 @@ function rAccueil(el){
   const b=belt(),ct=cashTable(),pt=pointsTable(),B=badges();
   const nextP=S.planning&&S.planning.chosen?S.planning.chosen:null;
   el.innerHTML=`
-  <div class="hero">
+  <div class="hero champbox" id="champbox"><div class="moneybg" aria-hidden="true"><i></i></div><div class="sheen" aria-hidden="true"></div>
     <div class="belt">${beltSVG()}${b.holder?`<span class="face" style="${photo(b.holder)?`background-image:url('${photo(b.holder)}')`:''}">${photo(b.holder)?'':esc(ini(b.holder))}</span>`:''}</div>
     <div class="holder">
       ${b.holder?`<p class="mute">Détenteur de la Ceinture</p><h1><span>${esc(nm(b.holder))}</span></h1>
@@ -164,7 +164,13 @@ function rAccueil(el){
     ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(n.entries||{}).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
   </div>`;
   drawChart($('#chart svg'),$('#legend'));
+  armChamp($('#champbox'));
 }
+function armChamp(box){if(!box)return;let tm=null;
+  const pos=e=>{const r=box.getBoundingClientRect();const x=((e.clientX-r.left)/r.width*100),y=((e.clientY-r.top)/r.height*100);box.style.setProperty('--mx',x.toFixed(1)+'%');box.style.setProperty('--my',y.toFixed(1)+'%');box.style.setProperty('--px',((x-50)/50).toFixed(3));box.style.setProperty('--py',((y-50)/50).toFixed(3));};
+  const start=e=>{pos(e);clearTimeout(tm);tm=setTimeout(()=>{box.classList.add('rich');try{if(typeof splat==='function'){}}catch(err){}},3000);};
+  const stop=()=>{clearTimeout(tm);box.classList.remove('rich');};
+  box.addEventListener('pointerenter',start);box.addEventListener('pointermove',pos);box.addEventListener('pointerleave',stop);box.addEventListener('pointercancel',stop);}
 let chartRO;
 function drawChart(svg,leg){
   if(!svg)return;const ns=sortedNights().filter(n=>inSeason(n.date));const box=svg.parentNode;
