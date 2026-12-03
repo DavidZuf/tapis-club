@@ -99,7 +99,7 @@ function doRender(){setBg(BG[view]);
   ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning})[view](el);
 }
 const BG={accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons'};
-const GATE_BG=['piscine','palmiers'][Math.floor(Math.random()*2)];
+const GATE_BG='accueil-billard';
 let bgCur='',bgFlip=0;
 function setBg(name){if(!name||name===bgCur)return;bgCur=name;const ls=document.querySelectorAll('#bgphoto i');if(ls.length<2)return;
   const next=ls[bgFlip^=1],prev=ls[bgFlip^1];const img=new Image();img.onload=()=>{next.style.backgroundImage=`url('/bg/${name}.jpg')`;next.classList.add('on');prev.classList.remove('on');};img.src='/bg/'+name+'.jpg';}
@@ -116,8 +116,8 @@ ${[70,140,460,530].map(x=>`<g transform="translate(${x} 130)"><rect x="-30" y="-
 <path d="M300 22 L392 48 L420 130 L392 212 L300 238 L208 212 L180 130 L208 48Z" fill="url(#gd)" stroke="#7a5212" stroke-width="3"/>
 <path d="M300 40 L380 62 L404 130 L380 198 L300 220 L220 198 L196 130 L220 62Z" fill="none" stroke="#fff1b8" stroke-width="2"/>
 ${Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return `<circle cx="${300+Math.cos(a)*100}" cy="${130+Math.sin(a)*92}" r="5" fill="#fff8dc" stroke="#a8701a"/>`;}).join('')}
-<text x="300" y="214" text-anchor="middle" font-family="Anton" font-size="18" fill="#5a3a0a">TAPIS CLUB</text>
-<text x="300" y="60" text-anchor="middle" font-family="Anton" font-size="15" fill="#5a3a0a">CHAMPION</text></svg>`;}
+<text x="300" y="214" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="18" fill="#5a3a0a">TAPIS CLUB</text>
+<text x="300" y="60" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="15" fill="#5a3a0a">CHAMPION</text></svg>`;}
 
 function rAccueil(el){
   if(!season)season=seasons()[0];
