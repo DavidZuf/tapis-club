@@ -17,6 +17,8 @@ const j = (o: unknown, status = 200) =>
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const rid = () => crypto.randomUUID().slice(0, 12);
+const TURN_MS = 30000; // temps de base par décision
+const BANK_MS = 60000; // time bank par joueur et par partie
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 type Players = Record<string, { uid?: string; name?: string }>;
@@ -176,6 +178,7 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
       status: "playing", stacks: Object.fromEntries(cur.seats.map((s: string) => [s, cur.startStack || 1000])),
       handNo: 0, out: [], elimBy: {}, stats: { allins: {}, folds: {} }, hands: {}, low: {}, log: [],
       champion: holder && cur.seats.includes(holder) ? holder : null, challenger: await topVote(),
+      bank: Object.fromEntries(cur.seats.map((s: string) => [s, BANK_MS])), turnMs: TURN_MS, history: [], seq: 0,
       hand: null, button: null, saved: false, started: now, dealer: "gege",
     });
     say(t, t.champion ? `Bienvenue. Il y a une prime sur la tête de ${t.champion}.` : "Bienvenue au Tapis Club. Bonne chance, vous en aurez besoin.");
@@ -183,10 +186,14 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
   }
   if (op === "act") {
     if (!cur || cur.status !== "playing" || !cur.hand) return { error: "Pas de partie en cours" };
+    if (body.seq != null && Number(body.seq) !== (cur.seq || 0)) return { error: "La situation a changé, rejoue ton coup" };
     const allinBefore = !!cur.hand.allin?.[me];
     const r = Poker.act(cur, me, String(body.action), Number(body.amount) || 0);
     if (r.err) return { error: r.err };
     let t = r.t;
+    t.bank = t.bank || {};
+    const over = Math.max(0, now - (cur.hand.turnAt || now) - (cur.turnMs || TURN_MS));
+    if (over > 0) t.bank[me] = Math.max(0, (t.bank[me] ?? BANK_MS) - over);
     if (!allinBefore && t.hand.allin?.[me] && Math.random() < 0.6) say(t, pick([`${me} pousse tout. Courage ou inconscience ?`, `${me} fait tapis. Je sens la sueur d'ici.`]));
     if (t.hand.need && t.hand.need !== "deal") {
       const secret = await loadSecret(t.handNo);
@@ -198,12 +205,15 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
   if (op === "tick") {
     if (!cur || cur.status !== "playing") return {};
     const h = cur.hand;
-    if (!h || (h.need === "deal" && now - (h.doneAt || 0) >= 3500)) return deal(clone(cur), players);
-    if (h.toAct && !h.need && now - (h.turnAt || 0) > 45000) {
+    if (!h || (h.need === "deal" && now - (h.doneAt || 0) >= 4500)) return deal(clone(cur), players);
+    const limit = (cur.turnMs || TURN_MS) + ((cur.bank || {})[h.toAct] ?? BANK_MS) + 1500;
+    if (h.toAct && !h.need && now - (h.turnAt || 0) > limit) {
       const p = h.toAct;
       const r = Poker.act(cur, p, "fold");
       if (r.err) return {};
       const t = r.t;
+      t.bank = t.bank || {};
+      t.bank[p] = 0;
       say(t, `${p} dort. Je le couche.`);
       if (t.hand.need && t.hand.need !== "deal") {
         const secret = await loadSecret(t.handNo);
@@ -212,6 +222,21 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
       return comment(t, null, (cur.out || []).length);
     }
     return {};
+  }
+  if (op === "show") {
+    const h = cur?.hand;
+    if (!h || h.phase !== "done" || !h.result) return { error: "Rien à montrer" };
+    if (!h.result.winners.some((w: any) => w.p === me)) return { error: "Seul le gagnant peut montrer" };
+    if (h.shown?.[me]) return {};
+    const secret = await loadSecret(cur.handNo);
+    if (!secret?.hole?.[me]) return { error: "Trop tard" };
+    const t = clone(cur);
+    t.hand.shown = Object.assign({}, t.hand.shown, { [me]: secret.hole[me] });
+    const last = (t.history || [])[t.history.length - 1];
+    if (last && last.no === t.handNo) last.shown = Object.assign({}, last.shown, { [me]: secret.hole[me] });
+    say(t, pick([`${me} montre ses cartes. Respect.`, `${me} montre : c'était pas du bluff.`, `${me} retourne ses cartes, la table est en PLS.`]));
+    t.seq = (t.seq || 0) + 1;
+    return { t };
   }
   if (op === "abort") {
     if (!cur) return {};

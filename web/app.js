@@ -1,4 +1,5 @@
 import {Poker} from './poker.js';
+import {createTable,createPractice} from './table.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
 window.Poker=Poker;
@@ -92,7 +93,7 @@ const ICONS={kam:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-w
 let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(doRender);}
 function doRender(){setBg(BG[view]);
   const el=$('#v-'+view);const ae=document.activeElement;
-  if(view!=='chat'&&ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
+  if(view!=='chat'&&!(view==='enligne'&&(tableInst||practiceInst))&&ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   const mb=$('#meBtn');if(me){const u=photo(me);mb.style.backgroundImage=u?`url('${u}')`:'';mb.textContent=u?'':ini(me);}
@@ -333,8 +334,26 @@ async function savePlan(patch){const p=Object.assign({dates:[],items:[],host:'',
 /* ---------- EN LIGNE ---------- */
 const T=()=>S.table;
 const GEGE=`<svg viewBox="0 0 64 64" class="gegesvg" aria-label="Gégé le croupier"><circle cx="32" cy="32" r="31" fill="#141414" stroke="#f2c14e" stroke-width="2"/><path d="M14 64c2-12 9-18 18-18s16 6 18 18" fill="#f6efe0"/><path d="M26 47l-6-3v8zM38 47l6-3v8z" fill="#e5383b"/><circle cx="32" cy="48" r="2.4" fill="#a8212a"/><ellipse cx="32" cy="30" rx="12" ry="14" fill="#d6a07a"/><path d="M19 26c0-11 26-11 26 0l-2-4c-6-5-16-5-22 0z" fill="#2b1a10"/><path d="M18 22h28l-3-6H21z" fill="#141414"/><rect x="17" y="21" width="30" height="3" rx="1" fill="#e5383b"/><circle cx="27" cy="30" r="1.6" fill="#141414"/><circle cx="37" cy="30" r="1.6" fill="#141414"/><path d="M26 37q6 3 12 0" stroke="#141414" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M25 34q7-3 14 0" stroke="#2b1a10" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+let tableInst=null,practiceInst=null;
+function tableOpts(){return{me,nameOf:nm,photoOf:photo,
+  act:(a,extra)=>croupier('act',{action:a,amount:extra.amount,seq:extra.seq}),
+  show:()=>croupier('show'),
+  react:e=>{const id=rid();react(e,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e,from:me,id}});}catch(err){}},
+  says:()=>lastSay,toast,
+  onChat:()=>{document.body.classList.toggle('chatopen');syncChatBar();if(document.body.classList.contains('chatopen'))setTimeout(()=>$('#chatIn')&&$('#chatIn').focus(),50);}};}
+function stopPractice(){if(practiceInst){practiceInst.destroy();practiceInst=null;}}
+function startPractice(){const el=$('#v-enligne');if(tableInst){tableInst.destroy();tableInst=null;}stopPractice();
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:clamp(20px,4vw,28px)">Entraînement contre 3 bots</h2><button class="btn ghost sm" data-act="quitpractice">Quitter l\u2019entraînement</button></div><div id="practiceRoot"></div>`;
+  practiceInst=createPractice($('#practiceRoot'),Object.assign(tableOpts(),{onEnd:won=>{setTimeout(()=>{if(!practiceInst)return;toast(won?'Victoire ! Relance quand tu veux.':'Perdu. Une revanche ?');},1500);}}));}
 function rOnline(el){
   const t=T();const b=belt();
+  if(t&&t.status==='playing'&&practiceInst){stopPractice();toast('Une vraie partie commence !');}
+  if(practiceInst)return;
+  if(t&&t.status==='playing'){
+    if(!tableInst||!el.querySelector('#tableRoot')){if(tableInst)tableInst.destroy();el.innerHTML='<div id="tableRoot"></div>';tableInst=createTable($('#tableRoot'),tableOpts());}
+    tableInst.update(t,(t.hand&&(t.hand.players||[]).includes(me)&&myCardsHand===t.handNo)?myCards:null);
+    return;}
+  if(tableInst){tableInst.destroy();tableInst=null;document.body.classList.remove('chatopen');}
   if(!t||t.status!=='playing'){
     const seats=(t&&t.status==='lobby'?t.seats:[])||[];const v=S.votes&&S.votes.v||{};const tally={};Object.values(v).forEach(c=>tally[c]=(tally[c]||0)+1);const mx=Math.max(1,...Object.values(tally));
     const last=t&&t.status==='finished'?t:null;const res=S.results.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,5);
@@ -343,45 +362,12 @@ function rOnline(el){
     <div class="grid2" style="margin-top:16px;align-items:start">
      <div class="panel"><h3>Autour de la table (${seats.length}/9)</h3><div class="plist" style="margin-top:12px">${seats.map(s=>`<div class="prow"><span class="who">${av(s)}<b>${esc(nm(s))}</b>${s===b.holder?' <span class="tag gold">Champion · prime +5</span>':''}${s===topVote(tally)?' <span class="tag red">Challenger</span>':''}</span></div>`).join('')||'<p class="mute">Personne n’est assis.</p>'}</div>
       <div class="row" style="margin-top:14px">${seats.includes(me)?'<button class="btn ghost" data-act="stand">Me lever</button>':'<button class="btn" data-act="sit">M’asseoir</button>'}<button class="btn red" data-act="startgame" ${seats.length<2||!seats.includes(me)?'disabled':''}>Distribuer</button></div>
-      <p class="small mute" style="margin-top:10px">C’est Gégé, le croupier du club, qui mélange et distribue. Personne ne voit le paquet, pas même toi.</p></div>
+      <p class="small mute" style="margin-top:10px">C’est Gégé, le croupier du club, qui mélange et distribue. Personne ne voit le paquet, pas même toi.</p><button class="btn ghost sm" data-act="practice" style="margin-top:10px">S\u2019entraîner contre 3 bots</button></div>
      <div class="panel"><h3>Votez pour le challenger</h3><p class="small mute">Le challenger désigné gagne +5 pokints de plus s’il sort le champion${b.holder?' ('+esc(nm(b.holder))+')':''}.</p>
       <div class="vote" style="margin-top:10px">${slots().filter(s=>s!==b.holder).map(s=>`<button class="${v[me]===s?'on':''}" data-vote="${esc(s)}">${av(s)}<span style="flex:1"><b>${esc(nm(s))}</b><div class="bar" style="width:${(tally[s]||0)/mx*100}%"></div></span><span class="num">${tally[s]||0}</span></button>`).join('')}</div></div>
     </div>
     ${res.length?`<div class="sec"><h2>Dernières parties</h2><div class="panel scroll"><table><thead><tr><th>Date</th><th>Podium</th><th class="r">Points du vainqueur</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${(r.ranking||[]).slice(0,3).map((s,i)=>['🥇','🥈','🥉'][i]+' '+esc(nm(s))).join(' &nbsp; ')}</td><td class="r num">${r.points&&r.points[r.ranking[0]]||0}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
     return;}
-  const h=t.hand||{};const n=t.seats.length;const myI=Math.max(0,t.seats.indexOf(me));
-  const pot=Object.values(h.contrib||{}).reduce((a,x)=>a+x,0);
-  const pos=i=>{const k=(i-myI+n)%n;const a=Math.PI/2+k*2*Math.PI/n;return{x:50+44*Math.cos(a),y:50+41*Math.sin(a),bx:50+29*Math.cos(a),by:50+25*Math.sin(a)};};
-  const card=(c,cls='')=>c?`<span class="cd ${cls} ${'hd'.includes(c[1])?'r':''}">${c[0]==='T'?'10':c[0]}${Poker.SUIT[c[1]]}</span>`:`<span class="cd ph ${cls}"></span>`;
-  const seats=t.seats.map((s,i)=>{const p=pos(i);const inH=(h.players||[]).includes(s);const out=t.stacks[s]<=0&&!inH;const sh=(h.shown||{})[s];
-    return `<div class="seat ${h.toAct===s?'turn':''} ${(h.folded||{})[s]?'fold':''} ${out?'outp':''}" style="left:${p.x}%;top:${p.y}%">${s===t.champion?'<span class="crown tag gold">Prime</span>':s===t.challenger?'<span class="crown tag red">Challenger</span>':''}
-     ${lastSay[s]&&Date.now()-lastSay[s].at<6000?`<span class="say">${esc(lastSay[s].text)}</span>`:''}${av(s)}<div class="nm">${esc(nm(s))}</div><div class="stk">${out?'Éliminé':t.stacks[s]}</div>
-     ${inH&&!(h.folded||{})[s]?`<div class="hole">${sh?sh.map(c=>card(c,'sm')).join(''):(s===me&&myCards?myCards.map(c=>card(c,'sm')).join(''):'<span class="cd sm bk"></span><span class="cd sm bk"></span>')}</div>`:''}</div>
-     ${(h.bets||{})[s]?`<div class="seat" style="left:${p.bx}%;top:${p.by}%;width:auto"><span class="bet" style="position:static;transform:none">${h.bets[s]}</span></div>`:''}
-     ${t.button===s?`<span class="dbtn" style="left:calc(${p.bx}% + 18px);top:calc(${p.by}% - 22px)">D</span>`:''}`;}).join('');
-  const myTurn=h.toAct===me&&!h.need;const toCall=(h.currentBet||0)-((h.bets||{})[me]||0);const stack=t.stacks[me]||0;
-  const minTo=Math.min((h.currentBet||0)+(h.minRaise||h.bb||0),((h.bets||{})[me]||0)+stack);const maxTo=((h.bets||{})[me]||0)+stack;
-  const afk=h.toAct&&h.toAct!==me&&Date.now()-(h.turnAt||0)>45000;
-  const res=h.result?h.result.winners.map(w=>`${esc(nm(w.p))} +${w.a}${w.hand?' · '+esc(w.hand):''}`).join('<br>'):'';
-  const logTxt=(t.log||[]).slice().reverse().map(l=>{const x=esc(l.replace(/\b[a-z0-9-]{2,}\b/g,m=>S.players[m]?nm(m):m));return /^Gégé :/.test(l)?'<b style="color:var(--gold)">'+x+'</b>':x;}).join('<br>');
-  el.innerHTML=`<div class="row" style="justify-content:space-between"><h2>Main ${t.handNo||0} · blindes ${h.sb||'–'}/${h.bb||'–'}</h2><span class="small mute">Croupier : Gégé</span></div>
-  <div class="ptable"><div class="oval"></div><div class="gege">${GEGE}<span class="bubble" id="gegeBubble">${t.gege?esc(t.gege.line.replace(/\b[a-z0-9-]{2,}\b/g,m=>S.players[m]?nm(m):m)):'Faites vos jeux.'}</span></div>
-   <div class="board">${[0,1,2,3,4].map(i=>card((h.board||[])[i])).join('')}</div>
-   <div class="pot">Pot ${pot}</div>${res?`<div class="result">${res}</div>`:''}${seats}</div>
-  ${(h.players||[]).includes(me)&&myCards&&!(h.folded||{})[me]?`<div class="myhand"><span class="small mute">Ta main</span>${myCards.map(c=>card(c)).join('')}${(h.board||[]).length>=3?`<span class="tag gold">${esc(Poker.handName(Poker.best(myCards.concat(h.board))))}</span>`:''}</div>`:''}
-  ${t.seats.includes(me)&&stack===0&&!(h.players||[]).includes(me)?'<p class="mute" style="text-align:center">Tu es éliminé. Reste pour chambrer les autres.</p>':''}
-  <div class="actions">${myTurn?`
-    <button class="btn ghost" data-pk="fold">Coucher</button>
-    ${toCall>0?`<button class="btn" data-pk="call">Suivre ${Math.min(toCall,stack)}</button>`:'<button class="btn" data-pk="check">Checker</button>'}
-    ${maxTo>(h.currentBet||0)&&stack>toCall?`<input type="range" id="raiseAmt" min="${minTo}" max="${maxTo}" step="${h.bb||10}" value="${minTo}" aria-label="Montant de la relance"><button class="btn red" data-pk="raise" id="raiseBtn">Relancer à ${minTo}</button>`:''}
-    <button class="btn red" data-pk="allin">Tapis</button>`
-    :`<span class="mute">${h.need&&h.need!=='deal'?'Gégé distribue…':h.toAct?'À '+esc(nm(h.toAct))+' de parler':'Prochaine main dans un instant…'}</span>${afk?`<button class="btn ghost sm" data-pk="afk">Il dort ? Le coucher</button>`:''}`}
-  </div>
-  <div class="reacts">${['🍅','🔥','🦆','🤡','💸','👏'].map(e=>`<button data-react="${e}" aria-label="Réaction ${e}">${e}</button>`).join('')}</div>
-  ${tableSays.length?`<div class="tablechat">${tableSays.slice(-6).map(m=>`<div><b>${esc(nm(m.from))}</b> ${esc(m.text)}</div>`).join('')}</div>`:''}
-  <details style="margin-top:8px"><summary class="small mute">Journal de la table</summary><div class="log">${logTxt}</div></details>
-  <div class="row" style="margin-top:12px;justify-content:center"><button class="btn ghost sm" data-act="abort">Arrêter la partie</button></div>`;
-  const r=$('#raiseAmt');if(r)r.oninput=()=>$('#raiseBtn').textContent='Relancer à '+r.value;
 }
 function topVote(tally){const e=Object.entries(tally).sort((a,b)=>b[1]-a[1]);return e.length?e[0][0]:null;}
 async function croupier(op,extra={},silent=op==='tick'){try{const {data,error}=await sb.functions.invoke('croupier',{body:Object.assign({op},extra)});
@@ -410,7 +396,7 @@ async function fetchMine(){const t=T();if(!t||!t.hand||!me){myCards=null;return;
 const QUICK=['Tu bluffes !','Couche-toi 😂','Nice hand','GG','Je sens la sueur','All-in ou rien','Gégé triche','Bien joué champion'];
 let tableSays=[];const lastSay={};
 function chatMsgs(){return [...store.keys()].filter(k=>k.startsWith('chat/')).map(k=>store.get(k)).filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));}
-function syncChatBar(){const bar=$('#chatBar');if(!bar)return;const t=T();const live=view==='enligne'&&t&&t.status==='playing';const show=me&&(view==='chat'||live);
+function syncChatBar(){const bar=$('#chatBar');if(!bar)return;const t=T();const live=view==='enligne'&&t&&t.status==='playing'&&document.body.classList.contains('chatopen');const show=me&&(view==='chat'||live);
   bar.hidden=!show;bar.dataset.mode=view==='chat'?'chat':'table';document.body.classList.toggle('withbar',!!show);
   $('#chatIn').placeholder=view==='chat'?'Écris au club…':'Dis un truc à la table…';
   const q=$('#quickSay');q.hidden=view==='chat';if(view!=='chat'&&!q.childElementCount)q.innerHTML=QUICK.map(x=>`<button type="button" data-quick="${esc(x)}">${esc(x)}</button>`).join('');}
@@ -433,7 +419,7 @@ function sayAtTable(text){const id=rid();hearSay({from:me,text,id});try{fxChan&&
 const seenSay=new Set();
 function hearSay(d){if(!d||!d.text||seenSay.has(d.id))return;seenSay.add(d.id);const text=String(d.text).slice(0,200),from=String(d.from||'');
   lastSay[from]={text,at:Date.now()};tableSays=tableSays.concat({from,text,at:Date.now()}).slice(-30);
-  if(view==='enligne'){render();setTimeout(render,6200);}
+  if(view==='enligne'&&tableInst){tableInst.refreshSays();setTimeout(()=>tableInst&&tableInst.refreshSays(),6200);}
   else if(T()&&T().status==='playing'&&from!==me)toast(nm(from)+' : '+text);}
 
 /* réactions */
@@ -468,7 +454,6 @@ document.addEventListener('click',async e=>{
   else if(d.claim){const p=JSON.parse(JSON.stringify(S.planning));const it=p.items.find(y=>y.id===d.claim);it.by=it.by===me?null:me;savePlan(p);}
   else if(d.delitem){const p=JSON.parse(JSON.stringify(S.planning));p.items=p.items.filter(y=>y.id!==d.delitem);savePlan(p);}
   else if(d.vote){try{const v=Object.assign({},S.votes&&S.votes.v||{});v[me]=d.vote;S.votes={v};render();await db.doc('votes/online').set({v});}catch(err){toast('Vote non enregistré');}}
-  else if(d.pk)pkAction(d.pk);
   else if(d.react){const id=rid();react(d.react,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e:d.react,from:me,id}});}catch(err){}}
   else if(d.delnight){if(t.dataset.sure){await db.doc('nights/'+d.delnight).delete();closeModal();toast('Soirée supprimée');}else{t.dataset.sure=1;t.textContent='Sûr ? Clique encore pour supprimer définitivement';}}
   else if(d.delmsg){await db.doc('chat/'+d.delmsg).delete().catch(()=>toast('Échec'));}
@@ -491,6 +476,8 @@ const actions={
   sit:()=>croupier('sit'),
   stand:()=>croupier('stand'),
   startgame:async t=>{t.disabled=true;await croupier('start');t.disabled=false;},
+  practice:()=>startPractice(),
+  quitpractice:()=>{stopPractice();render();},
   rematch:async t=>{t.disabled=true;t.textContent='Gégé mélange…';const ok=await croupier('rematch');if(ok){closeModal();location.hash='enligne';}else{t.disabled=false;t.textContent='Rejouer';}},
   showlast:()=>{const t=T();if(t)showResults(t);},
   abort:t=>{if(t.dataset.sure){croupier('abort');}else{t.dataset.sure=1;t.textContent='Sûr ? La partie sera perdue';}},
@@ -600,6 +587,7 @@ async function loadAll(){const {data,error}=await sb.from('docs').select('path,d
 /* ================= démarrage ================= */
 gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le videur vérifie la liste…</p>`);
 (async()=>{
+  if(new URLSearchParams(location.search).has('demo')){me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
   if(!SUPABASE_URL||/XXXX/.test(SUPABASE_URL)){gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le club n’est pas encore branché à sa base (config.js).</p>`);return;}
   sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   let {data:{session}}=await sb.auth.getSession();
@@ -631,9 +619,12 @@ function onTable(was){render();if(!me)return;fetchMine();const t=T();
   if(t&&t.gege&&(!was||!was.gege||was.gege.at!==t.gege.at))gegeSays(t.gege.line);}
 function gegeSays(line){const b=document.getElementById('gegeBubble');if(!b)return;b.textContent=line.replace(/\b[a-z0-9-]{2,}\b/g,m=>S.players[m]?nm(m):m);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}
 /* Gégé n'a pas d'horloge : les pages ouvertes le réveillent quand il faut */
+/* filet de sécurité : si le temps réel décroche, on relit la table toutes les 4 s pendant une partie */
+setInterval(async()=>{const t=T();if(!sb||!me||!t||t.status!=='playing'||document.hidden)return;
+  try{const {data}=await sb.from('docs').select('data').eq('path','online/table').maybeSingle();if(data&&data.data&&(data.data.updated||0)>(t.updated||0)){const was=S.table;S.table=data.data;store.set('online/table',data.data);onTable(was);}}catch(e){}},4000);
 let lastTick=0;
 setInterval(()=>{const t=T();if(!me||!t||t.status!=='playing'||document.hidden)return;const h=t.hand;const now=Date.now();
-  const due=!h||(h.need==='deal'&&now-(h.doneAt||0)>3600)||(h.toAct&&!h.need&&now-(h.turnAt||0)>46000);
-  if(view==='enligne'&&h&&h.toAct&&h.toAct!==me&&now-(h.turnAt||0)>45000&&!document.querySelector('[data-pk="afk"]'))render();
+  const lim=(t.turnMs||30000)+(((t.bank||{})[h&&h.toAct])??60000)+2000;
+  const due=!h||(h.need==='deal'&&now-(h.doneAt||0)>4700)||(h.toAct&&!h.need&&now-(h.turnAt||0)>lim);
   if(due&&now-lastTick>2500){lastTick=now;croupier('tick');}},1000);
 }
