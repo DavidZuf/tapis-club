@@ -26,6 +26,7 @@
       <a href="#soiree" data-v="soiree"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Soirée</span></a>
       <a href="#enligne" data-v="enligne"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="17" rx="2"/><path d="M8 4V3h12a1 1 0 0 1 1 1v14h-5"/><path d="M9.5 10l2 2.5-2 2.5-2-2.5z"/></svg><span>En ligne</span></a>
       <a href="#souvenirs" data-v="souvenirs"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>Souvenirs</span></a>
+      <a href="#chat" data-v="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span><b class="dot" id="chatDot" hidden></b></a>
       <a href="#planning" data-v="planning"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planning</span></a>
     </nav>
     <button class="me" id="meBtn" aria-label="Mon profil"></button>
@@ -37,7 +38,12 @@
     <section class="view" id="v-enligne"></section>
     <section class="view" id="v-souvenirs"></section>
     <section class="view" id="v-planning"></section>
+    <section class="view" id="v-chat"></section>
   </main>
+  <form id="chatBar" class="chatbar" hidden autocomplete="off">
+    <div class="quick" id="quickSay"></div>
+    <div class="row" style="flex-wrap:nowrap"><input id="chatIn" maxlength="200" placeholder="Écris un message…" aria-label="Message"><button class="btn" id="chatSend">Envoyer</button></div>
+  </form>
   <div id="status" class="status" hidden></div>
 </div>
 

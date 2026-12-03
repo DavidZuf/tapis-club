@@ -92,18 +92,18 @@ const ICONS={kam:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-w
 let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(doRender);}
 function doRender(){setBg(BG[view]);
   const el=$('#v-'+view);const ae=document.activeElement;
-  if(ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
+  if(view!=='chat'&&ae&&el.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='range'){ae.addEventListener('blur',render,{once:true});return;}
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   const mb=$('#meBtn');if(me){const u=photo(me);mb.style.backgroundImage=u?`url('${u}')`:'';mb.textContent=u?'':ini(me);}
-  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning})[view](el);
+  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning,chat:rChat})[view](el);syncChatBar();chatDot();
 }
-const BG={accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons'};
+const BG={accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons',chat:'palmiers'};
 const GATE_BG='accueil-billard';
 let bgCur='',bgFlip=0;
 function setBg(name){if(!name||name===bgCur)return;bgCur=name;const ls=document.querySelectorAll('#bgphoto i');if(ls.length<2)return;
   const next=ls[bgFlip^=1],prev=ls[bgFlip^1];const img=new Image();img.onload=()=>{next.style.backgroundImage=`url('/bg/${name}.jpg')`;next.classList.add('on');prev.classList.remove('on');};img.src='/bg/'+name+'.jpg';}
-function route(){const h=location.hash.slice(1);view=['accueil','soiree','enligne','souvenirs','planning'].includes(h)?h:'accueil';render();}
+function route(){const h=location.hash.slice(1);view=['accueil','soiree','enligne','souvenirs','planning','chat'].includes(h)?h:'accueil';render();syncChatBar();}
 window.addEventListener('hashchange',route);
 
 /* ---------- ACCUEIL / PALMARÈS ---------- */
@@ -355,7 +355,7 @@ function rOnline(el){
   const card=(c,cls='')=>c?`<span class="cd ${cls} ${'hd'.includes(c[1])?'r':''}">${c[0]==='T'?'10':c[0]}${Poker.SUIT[c[1]]}</span>`:`<span class="cd ph ${cls}"></span>`;
   const seats=t.seats.map((s,i)=>{const p=pos(i);const inH=(h.players||[]).includes(s);const out=t.stacks[s]<=0&&!inH;const sh=(h.shown||{})[s];
     return `<div class="seat ${h.toAct===s?'turn':''} ${(h.folded||{})[s]?'fold':''} ${out?'outp':''}" style="left:${p.x}%;top:${p.y}%">${s===t.champion?'<span class="crown tag gold">Prime</span>':s===t.challenger?'<span class="crown tag red">Challenger</span>':''}
-     ${av(s)}<div class="nm">${esc(nm(s))}</div><div class="stk">${out?'Éliminé':t.stacks[s]}</div>
+     ${lastSay[s]&&Date.now()-lastSay[s].at<6000?`<span class="say">${esc(lastSay[s].text)}</span>`:''}${av(s)}<div class="nm">${esc(nm(s))}</div><div class="stk">${out?'Éliminé':t.stacks[s]}</div>
      ${inH&&!(h.folded||{})[s]?`<div class="hole">${sh?sh.map(c=>card(c,'sm')).join(''):(s===me&&myCards?myCards.map(c=>card(c,'sm')).join(''):'<span class="cd sm bk"></span><span class="cd sm bk"></span>')}</div>`:''}</div>
      ${(h.bets||{})[s]?`<div class="seat" style="left:${p.bx}%;top:${p.by}%;width:auto"><span class="bet" style="position:static;transform:none">${h.bets[s]}</span></div>`:''}
      ${t.button===s?`<span class="dbtn" style="left:calc(${p.bx}% + 18px);top:calc(${p.by}% - 22px)">D</span>`:''}`;}).join('');
@@ -378,6 +378,7 @@ function rOnline(el){
     :`<span class="mute">${h.need&&h.need!=='deal'?'Gégé distribue…':h.toAct?'À '+esc(nm(h.toAct))+' de parler':'Prochaine main dans un instant…'}</span>${afk?`<button class="btn ghost sm" data-pk="afk">Il dort ? Le coucher</button>`:''}`}
   </div>
   <div class="reacts">${['🍅','🔥','🦆','🤡','💸','👏'].map(e=>`<button data-react="${e}" aria-label="Réaction ${e}">${e}</button>`).join('')}</div>
+  ${tableSays.length?`<div class="tablechat">${tableSays.slice(-6).map(m=>`<div><b>${esc(nm(m.from))}</b> ${esc(m.text)}</div>`).join('')}</div>`:''}
   <details style="margin-top:8px"><summary class="small mute">Journal de la table</summary><div class="log">${logTxt}</div></details>
   <div class="row" style="margin-top:12px;justify-content:center"><button class="btn ghost sm" data-act="abort">Arrêter la partie</button></div>`;
   const r=$('#raiseAmt');if(r)r.oninput=()=>$('#raiseBtn').textContent='Relancer à '+r.value;
@@ -404,6 +405,37 @@ async function fetchMine(){const t=T();if(!t||!t.hand||!me){myCards=null;return;
   if(!(t.hand.players||[]).includes(me)){myCards=null;myCardsHand=t.handNo;return;}
   const {data}=await sb.from('hole_cards').select('hand_no,cards').eq('slot',me).maybeSingle();
   if(data&&data.hand_no===t.handNo){myCards=data.cards;myCardsHand=t.handNo;render();}else if(myCardsHand!==t.handNo){myCards=null;}}
+/* ---------- CHAT ---------- */
+/* Chat général : messages gardés (collection "chat"). Chat de table : messages en direct, affichés au-dessus du joueur. */
+const QUICK=['Tu bluffes !','Couche-toi 😂','Nice hand','GG','Je sens la sueur','All-in ou rien','Gégé triche','Bien joué champion'];
+let tableSays=[];const lastSay={};
+function chatMsgs(){return [...store.keys()].filter(k=>k.startsWith('chat/')).map(k=>store.get(k)).filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));}
+function syncChatBar(){const bar=$('#chatBar');if(!bar)return;const t=T();const live=view==='enligne'&&t&&t.status==='playing';const show=me&&(view==='chat'||live);
+  bar.hidden=!show;bar.dataset.mode=view==='chat'?'chat':'table';document.body.classList.toggle('withbar',!!show);
+  $('#chatIn').placeholder=view==='chat'?'Écris au club…':'Dis un truc à la table…';
+  const q=$('#quickSay');q.hidden=view==='chat';if(view!=='chat'&&!q.childElementCount)q.innerHTML=QUICK.map(x=>`<button type="button" data-quick="${esc(x)}">${esc(x)}</button>`).join('');}
+function chatDot(){const d=$('#chatDot');if(!d)return;let seen=0;try{seen=+localStorage.getItem('tapis.chatSeen')||0;}catch(e){}
+  if(view==='chat'){const last=chatMsgs().slice(-1)[0];if(last){try{localStorage.setItem('tapis.chatSeen',String(last.at));}catch(e){}}d.hidden=true;return;}
+  d.hidden=!chatMsgs().some(m=>(m.at||0)>seen&&m.by!==me);}
+const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dday=t=>{const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Aujourd’hui':d.toDateString()===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
+function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><p class="mute">Les messages restent. Pour chambrer, organiser, ou raconter la dernière main.</p><div class="chatlist" id="chatList"></div>`;
+  const list=$('#chatList');const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.dataset.init;
+  const ms=chatMsgs();let lastDay='';
+  list.innerHTML=ms.length?ms.map(m=>{const day=dday(m.at||0);const sep=day!==lastDay?`<div class="daysep">${esc(day)}</div>`:'';lastDay=day;const mine=m.by===me;
+    return sep+`<div class="msg ${mine?'mine':''}">${mine?'':av(m.by)}<div class="bub">${mine?'':`<b>${esc(nm(m.by))}</b>`}<span>${esc(m.text)}</span><time>${hhmm(m.at||0)}</time></div>${mine||isOwner?`<button class="del" data-delmsg="${esc(m.id)}" aria-label="Supprimer le message">×</button>`:''}</div>`;}).join(''):'<div class="empty">Personne n’a encore rien dit. Lance la conversation.</div>';
+  list.dataset.init=1;if(atBottom)list.scrollTop=list.scrollHeight;}
+$('#chatBar').addEventListener('submit',async e=>{e.preventDefault();const i=$('#chatIn');const text=i.value.trim().slice(0,200);if(!text||!me)return;i.value='';
+  if($('#chatBar').dataset.mode==='chat'){const id=Date.now().toString(36)+rid().slice(0,6);try{await db.doc('chat/'+id).set({id,by:me,text,at:Date.now()});}catch(err){toast('Message non envoyé');i.value=text;}}
+  else sayAtTable(text);});
+$('#chatBar').addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(b)sayAtTable(b.dataset.quick);});
+function sayAtTable(text){const id=rid();hearSay({from:me,text,id});try{fxChan&&fxChan.send({type:'broadcast',event:'say',payload:{from:me,text,id}});}catch(e){}}
+const seenSay=new Set();
+function hearSay(d){if(!d||!d.text||seenSay.has(d.id))return;seenSay.add(d.id);const text=String(d.text).slice(0,200),from=String(d.from||'');
+  lastSay[from]={text,at:Date.now()};tableSays=tableSays.concat({from,text,at:Date.now()}).slice(-30);
+  if(view==='enligne'){render();setTimeout(render,6200);}
+  else if(T()&&T().status==='playing'&&from!==me)toast(nm(from)+' : '+text);}
+
 /* réactions */
 const seenFx=new Set();
 function fly(e,who){const f=document.createElement('div');f.className='fly';f.style.left=(8+Math.random()*84)+'%';f.style.setProperty('--r',(Math.random()*80-40)+'deg');f.textContent=e;if(who){const s=document.createElement('small');s.textContent=who;f.appendChild(s);}$('#fx').appendChild(f);setTimeout(()=>f.remove(),2500);}
@@ -411,7 +443,7 @@ function react(e,from,id){if(seenFx.has(id))return;seenFx.add(id);fly(e,nm(from)
 
 /* ================= événements ================= */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-delmem],[data-outby]');
+  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-delmem],[data-delmsg],[data-outby]');
   if(!t)return;const d=t.dataset;
   if(d.fire!==undefined){e.stopPropagation();const m=S.memories.find(x=>x.id===d.fire);if(!m||!me)return;const f=Object.assign({},m.fires||{});if(f[me])delete f[me];else{f[me]=1;fly('🔥');}
     try{await db.doc('memories/'+m.id).set(Object.assign({},m,{fires:f}));}catch(err){toast('Échec');}if(!$('#modal').hidden)setTimeout(()=>memDetail(m.id),150);return;}
@@ -439,6 +471,7 @@ document.addEventListener('click',async e=>{
   else if(d.pk)pkAction(d.pk);
   else if(d.react){const id=rid();react(d.react,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e:d.react,from:me,id}});}catch(err){}}
   else if(d.delnight){if(t.dataset.sure){await db.doc('nights/'+d.delnight).delete();closeModal();toast('Soirée supprimée');}else{t.dataset.sure=1;t.textContent='Sûr ? Clique encore pour supprimer définitivement';}}
+  else if(d.delmsg){await db.doc('chat/'+d.delmsg).delete().catch(()=>toast('Échec'));}
   else if(d.delmem){if(t.dataset.sure){await db.doc('memories/'+d.delmem).delete();closeModal();toast('Souvenir supprimé');}else{t.dataset.sure=1;t.textContent='Sûr ? Clique encore';}}
   else if(d.act)actions[d.act]&&actions[d.act](t);
 });
@@ -579,11 +612,12 @@ gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le videur vérifie la liste�
     if(p.eventType==='DELETE'){const k=p.old&&p.old.path;if(k){store.delete(k);emit(k);}}else{const r=p.new;store.set(r.path,r.data);emit(r.path);}
   }).subscribe(st=>{if(st==='SUBSCRIBED'&&me)loadAll().catch(()=>{});});
   sb.channel('holes').on('postgres_changes',{event:'*',schema:'public',table:'hole_cards'},()=>{myCardsHand=-1;fetchMine();}).subscribe();
-  fxChan=sb.channel('tapis-fx',{config:{broadcast:{self:false}}}).on('broadcast',{event:'react'},({payload:d})=>{if(d&&d.e)react(String(d.e).slice(0,4),String(d.from||''),String(d.id||rid()));}).subscribe();
+  fxChan=sb.channel('tapis-fx',{config:{broadcast:{self:false}}}).on('broadcast',{event:'react'},({payload:d})=>{if(d&&d.e)react(String(d.e).slice(0,4),String(d.from||''),String(d.id||rid()));}).on('broadcast',{event:'say'},({payload:d})=>hearSay(d)).subscribe();
   db.collection('players').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.players=o;render();});
   db.collection('nights').onSnapshot(s=>{S.nights=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();});
   db.collection('memories').onSnapshot(s=>{S.memories=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();});
   db.collection('onlineResults').onSnapshot(s=>{S.results=s.docs.map(d=>d.data());render();});
+  db.collection('chat').onSnapshot(()=>render());
   db.doc('planning/next').onSnapshot(s=>{S.planning=s.exists?s.data():null;render();});
   db.doc('live/night').onSnapshot(s=>{S.live=s.exists?s.data():null;render();});
   db.doc('votes/online').onSnapshot(s=>{S.votes=s.exists?s.data():null;render();});
