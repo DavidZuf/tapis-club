@@ -226,3 +226,14 @@ kbd{position:absolute;top:5px;right:7px;font-family:Rubik,sans-serif;font-size:1
   .rp-p .rp-stack{display:none}
 }
 @media(prefers-reduced-motion:reduce){.pc.flip,.pc.deal,.pk-seat.turn .face{animation:none!important}}
+
+/* Art déco : table */
+.pkb{border-radius:3px!important;text-transform:uppercase;letter-spacing:.1em;font-family:'Josefin Sans',sans-serif}
+.pkb.call{box-shadow:inset 0 0 0 1px rgba(210,255,225,.45)}
+.pkb.raise{box-shadow:inset 0 0 0 1px rgba(255,246,207,.7)}
+.presets button,.pre-opts button,.pk-tool{border-radius:3px}
+.pk-phases{border-radius:3px}.pk-phases span{border-radius:2px;text-transform:uppercase;letter-spacing:.1em}
+.pk-plate{border-radius:3px}
+.pk-status{border-radius:2px}
+.pot,.pk-bet{border-radius:3px}
+.pk-banner{border-radius:3px;text-transform:uppercase;letter-spacing:.08em}

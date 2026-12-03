@@ -225,7 +225,7 @@ function rAccueil(el){
       ${b.holder?`<p class="mute">Détenteur de la Ceinture</p><h1><span>${esc(nm(b.holder))}</span></h1>
       <div class="kpis"><div class="kpi"><b>${days(b.since)}</b><span>jours de règne</span></div><div class="kpi"><b>${b.def}</b><span>défense${b.def>1?'s':''} réussie${b.def>1?'s':''}</span></div><div class="kpi"><b>${S.nights.length}</b><span>soirées jouées</span></div></div>
       <span class="bounty">Prime sur sa tête en ligne · +5 pokints</span>`
-      :`<h1>La Ceinture <span>attend son premier champion</span></h1><p class="mute">Elle ira au plus gros gagnant de la prochaine soirée. Tu peux aussi saisir vos anciennes soirées pour reconstruire l'histoire.</p><div class="row" style="margin-top:12px"><a class="btn" href="#soiree">Lancer une soirée</a><button class="btn ghost" data-act="past">Saisir une soirée passée</button></div>`}
+      :`<h1>La Ceinture <span>attend son premier champion</span></h1><p class="mute">Le premier qui plume la table la garde.</p><div class="row" style="margin-top:12px"><a class="btn" href="#soiree">Lancer une soirée</a><button class="btn ghost" data-act="past">Saisir une soirée passée</button></div>`}
       ${nextP?`<p style="margin-top:14px">Prochaine soirée : <b>${esc(fdate(nextP))}</b>${S.planning.host?' chez '+esc(nm(S.planning.host)):''} · <a href="#planning">voir</a></p>`:''}
     </div>
   </div>
@@ -241,7 +241,7 @@ function rAccueil(el){
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>La courbe de la honte</h2><button class="btn ghost sm" data-act="fullchart">Plein écran</button></div>
     <div class="panel" id="chartBox"><div class="fig" id="chart"><svg></svg></div><div class="legend" id="legend"></div></div></div>
 
-  <div class="sec"><h2>Les badges de la saison</h2><p class="mute small" style="margin:-6px 0 18px">Survole un jeton pour le faire briller, touche-le pour le retourner.</p><div class="chips">${B.map((x,i)=>badgeChip(x,i)).join('')}</div></div>
+  <div class="sec"><h2>Les badges de la saison</h2><div class="chips">${B.map((x,i)=>badgeChip(x,i)).join('')}</div></div>
 
   <div class="sec"><div class="row" style="justify-content:space-between"><h2>Historique des soirées</h2><button class="btn ghost sm" data-act="past">Saisir une soirée passée</button></div>
     ${sortedNights().reverse().length?`<div class="panel scroll"><table><thead><tr><th>Date</th><th>Vainqueur</th><th class="r">Joueurs</th><th class="r">Gain</th></tr></thead><tbody>${sortedNights().reverse().map(n=>{const w=nightWinner(n);return `<tr class="click" data-night="${esc(n.id)}"><td>${esc(fdate(n.date))}</td><td><span class="who">${w?av(w)+esc(nm(w)):'—'}</span></td><td class="r">${Object.keys(n.entries||{}).length}</td><td class="r num pos">${w?eur(nightNet(n)[w]):''}</td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Rien encore. La première soirée écrira l’histoire.</div>'}
@@ -316,7 +316,7 @@ function rSoiree(el){
   const L=S.live;
   if(!L||!L.players){
     if(!setup.players.length)setup.players=slots();
-    el.innerHTML=`<h1>Nouvelle soirée</h1><p class="mute">L’app tient le minuteur, les recaves et calcule qui doit combien à qui à la fin.</p>
+    el.innerHTML=`<h1>Nouvelle soirée</h1><p class="mute">Minuteur, recaves, et à la fin on voit qui raque.</p>
     <div class="grid2" style="margin-top:18px"><div class="panel">
       <label>Qui est là ?</label><div class="toggles ppl">${slots().map(s=>`<button data-tog="${esc(s)}" class="${setup.players.includes(s)?'on':''}" aria-pressed="${setup.players.includes(s)}">${av(s)}<span>${esc(nm(s))}</span></button>`).join('')||'<span class="mute">Aucun joueur inscrit</span>'}</div>
       <div class="row" style="margin-top:6px"><div style="flex:1"><label for="buyin">Cave (€)</label><input id="buyin" type="number" min="1" step="1" inputmode="decimal" value="${setup.buyIn}"></div>
@@ -324,7 +324,7 @@ function rSoiree(el){
       <label for="host">Qui reçoit ?</label><select id="host"><option value="">—</option>${slots().map(s=>`<option value="${esc(s)}" ${(setup.host||(S.planning&&S.planning.host))===s?'selected':''}>${esc(nm(s))}</option>`).join('')}</select>
       <div class="row" style="margin-top:18px"><button class="btn" data-act="startnight" ${setup.players.length<2?'disabled':''}>Lancer la soirée</button></div>
     </div>
-    <div class="panel"><h3>Déjà joué sans l’app ?</h3><p class="mute">Saisis vos anciennes soirées pour que la Ceinture, les courbes et les badges reflètent votre vraie histoire.</p><button class="btn ghost" data-act="past">Saisir une soirée passée</button></div></div>`;
+    <div class="panel"><h3>Une vieille soirée à rentrer ?</h3><p class="mute">Pour que la Ceinture dise la vérité.</p><button class="btn ghost" data-act="past">Saisir une soirée passée</button></div></div>`;
     return;}
   const c=clockState(L);const [sb,bb]=LEVELS[c.lvl];const nx=LEVELS[c.lvl+1];const b=belt();
   const ins=Object.values(L.players).reduce((a,p)=>a+(p.buyins||0),0)*L.buyIn;
@@ -394,9 +394,9 @@ function nightDetail(id){const n=S.nights.find(x=>x.id===id);if(!n)return;const 
 /* ---------- SOUVENIRS ---------- */
 const KINDS={legend:'Coup légendaire',badbeat:'Bad beat',night:'Soirée'};
 function rSouvenirs(el){const ms=S.memories.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  el.innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>Les souvenirs</h1><p class="mute">Les mains dont on parlera encore dans dix ans, photo et récit à l’appui.</p></div><button class="btn" data-act="addmem">Ajouter un souvenir</button></div>
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>Les souvenirs</h1><p class="mute">Les coups dont on parlera encore dans dix ans.</p></div><button class="btn" data-act="addmem">Ajouter un souvenir</button></div>
   <div class="mems" style="margin-top:18px">${ms.length?ms.map((m,i)=>`<article class="mem" data-mem="${esc(m.id)}" style="--rot:${[-1.5,1,-.5,1.8,-1][i%5]}deg">${m.photo?`<img src="${esc(safeUrl(m.photo))}" alt="" loading="lazy">`:`<div class="noimg">${esc(KINDS[m.kind]||'')}</div>`}
-   <div class="k">${esc(KINDS[m.kind]||'')}</div><h3>${esc(m.title)}</h3><p>${esc(m.story)}</p><div class="meta"><span>${esc(fdate(m.date))}</span><button class="fire ${(m.fires||{})[me]?'on':''}" data-fire="${esc(m.id)}">🔥 ${Object.keys(m.fires||{}).length}</button></div></article>`).join(''):'<div class="empty" style="column-span:all">Aucun souvenir pour l’instant. Ajoute la photo de ce fameux river.</div>'}</div>`;}
+   <div class="k">${esc(KINDS[m.kind]||'')}</div><h3>${esc(m.title)}</h3><p>${esc(m.story)}</p><div class="meta"><span>${esc(fdate(m.date))}</span><button class="fire ${(m.fires||{})[me]?'on':''}" data-fire="${esc(m.id)}">🔥 ${Object.keys(m.fires||{}).length}</button></div></article>`).join(''):'<div class="empty" style="column-span:all">Rien encore. Balance la photo de ce fameux river.</div>'}</div>`;}
 function memForm(){modal(`<h2>Nouveau souvenir</h2>
   <label for="m-photo">Photo</label><input id="m-photo" type="file" accept="image/*">
   <label for="m-title">Titre</label><input id="m-title" maxlength="70" placeholder="La quinte flush de Massoud">
@@ -423,7 +423,7 @@ function memDetail(id){const m=S.memories.find(x=>x.id===id);if(!m)return;modal(
 function hostSuggestion(){const c={};slots().forEach(s=>c[s]=0);S.nights.forEach(n=>{if(n.host&&c[n.host]!==undefined)c[n.host]++;});const last=sortedNights().slice(-1)[0];return Object.entries(c).filter(([s])=>!last||s!==last.host).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;}
 function rPlanning(el){const p=S.planning||{dates:[],items:[]};const ds=(p.dates||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).filter(x=>x.d>=today()||x.d===p.chosen);
   const bestN=Math.max(0,...ds.map(x=>Object.keys(x.votes||{}).length));const sug=hostSuggestion();
-  el.innerHTML=`<h1>La prochaine</h1>${p.chosen?`<p style="font-size:20px;margin-top:6px">C’est calé : <b style="color:var(--gold)">${esc(pd(p.chosen).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b>${p.host?' chez <b>'+esc(nm(p.host))+'</b>':''} · ${until(p.chosen)===0?'c\u2019est ce soir':'dans '+until(p.chosen)+' jour'+(until(p.chosen)>1?'s':'')}</p>`:'<p class="mute">Propose des dates, chacun coche quand il est dispo.</p>'}
+  el.innerHTML=`<h1>La prochaine</h1>${p.chosen?`<p style="font-size:20px;margin-top:6px">C’est calé : <b style="color:var(--gold)">${esc(pd(p.chosen).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b>${p.host?' chez <b>'+esc(nm(p.host))+'</b>':''} · ${until(p.chosen)===0?'c\u2019est ce soir':'dans '+until(p.chosen)+' jour'+(until(p.chosen)>1?'s':'')}</p>`:'<p class="mute">Balance des dates, coche quand t’es chaud.</p>'}
   <div class="grid2" style="margin-top:18px;align-items:start">
    <div class="panel"><h3>Quand ?</h3><div class="dates" style="margin-top:12px">${ds.length?ds.map(x=>{const v=Object.keys(x.votes||{});const mine=(x.votes||{})[me];return `<div class="date ${v.length===bestN&&bestN>0?'best':''}"><div class="d">${pd(x.d).getDate()}<small>${esc(pd(x.d).toLocaleDateString('fr-FR',{weekday:'short',month:'short'}))}</small></div>
      <div><div class="avs">${v.map(s=>av(s)).join('')||'<span class="small mute">Personne encore</span>'}</div>${x.d===p.chosen?'<span class="tag gold" style="margin-top:4px">Date retenue</span>':''}</div>
@@ -463,13 +463,13 @@ function rOnline(el){
   if(!t||t.status!=='playing'){
     const seats=(t&&t.status==='lobby'?t.seats:[])||[];const v=S.votes&&S.votes.v||{};const tally={};Object.values(v).forEach(c=>tally[c]=(tally[c]||0)+1);const mx=Math.max(1,...Object.values(tally));
     const last=t&&t.status==='finished'?t:null;const res=S.results.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,5);
-    el.innerHTML=`<h1>La table en ligne</h1><p class="mute">On joue des pokints : 1 000 chacun au départ, blindes qui doublent toutes les 10 mains, le dernier debout prend 10 pokints. De 2 à 9 joueurs, Gégé distribue.</p>
+    el.innerHTML=`<h1>La table en ligne</h1><p class="mute">1 000 pokints chacun. Blindes ×2 toutes les 10 mains. Le dernier debout prend 10 points.</p>
     ${last?`<div class="panel lastwin" style="margin-top:16px;border-color:var(--gold)"><div class="who">${av(last.winner,'lg')}<div style="flex:1"><span class="mute small">Dernière partie</span><h2>${esc(nm(last.winner))} remporte la partie</h2></div></div><div class="row" style="margin-top:12px"><button class="btn red" data-act="rematch">Rejouer avec les mêmes</button><button class="btn ghost sm" data-act="showlast">Voir le podium</button></div></div>`:''}
     <div class="grid2" style="margin-top:16px;align-items:start">
      <div class="panel"><h3>Autour de la table (${seats.length}/9)</h3><div class="plist" style="margin-top:12px">${seats.map(s=>`<div class="prow"><span class="who">${av(s)}<b>${esc(nm(s))}</b>${s===b.holder?' <span class="tag gold">Champion · prime +5</span>':''}${s===topVote(tally)?' <span class="tag red">Challenger</span>':''}</span></div>`).join('')||'<p class="mute">Personne n’est assis.</p>'}</div>
       <div class="row" style="margin-top:14px">${seats.includes(me)?'<button class="btn ghost" data-act="stand">Me lever</button>':'<button class="btn" data-act="sit">M’asseoir</button>'}<button class="btn red" data-act="startgame" ${seats.length<2||!seats.includes(me)?'disabled':''}>Distribuer</button></div>
-      <p class="small mute" style="margin-top:10px">C’est Gégé, le croupier du club, qui mélange et distribue. Personne ne voit le paquet, pas même toi.</p><button class="btn ghost sm" data-act="practice" style="margin-top:10px">S\u2019entraîner contre 3 bots</button></div>
-     <div class="panel"><h3>Votez pour le challenger</h3><p class="small mute">Le challenger désigné gagne +5 pokints de plus s’il sort le champion${b.holder?' ('+esc(nm(b.holder))+')':''}.</p>
+      <p class="small mute" style="margin-top:10px">Gégé distribue. Personne ne voit le paquet.</p><button class="btn ghost sm" data-act="practice" style="margin-top:10px">S\u2019entraîner contre 3 bots</button></div>
+     <div class="panel"><h3>Votez pour le challenger</h3><p class="small mute">+5 pokints s’il sort ${b.holder?esc(nm(b.holder)):'le champion'}.</p>
       <div class="vote" style="margin-top:10px">${slots().filter(s=>s!==b.holder).map(s=>`<button class="${v[me]===s?'on':''}" data-vote="${esc(s)}">${av(s)}<span style="flex:1"><b>${esc(nm(s))}</b><div class="bar" style="width:${(tally[s]||0)/mx*100}%"></div></span><span class="num">${tally[s]||0}</span></button>`).join('')}</div></div>
     </div>
     ${res.length?`<div class="sec"><h2>Dernières parties</h2><div class="panel scroll"><table><thead><tr><th>Date</th><th>Podium</th><th class="r">Points du vainqueur</th></tr></thead><tbody>${res.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${(r.ranking||[]).slice(0,3).map((s,i)=>['🥇','🥈','🥉'][i]+' '+esc(nm(s))).join(' &nbsp; ')}</td><td class="r num">${r.points&&r.points[r.ranking[0]]||0}</td></tr>`).join('')}</tbody></table></div></div>`:''}`;
@@ -511,11 +511,11 @@ function chatDot(){const d=$('#chatDot');if(!d)return;let seen=0;try{seen=+local
   d.hidden=!chatMsgs().some(m=>(m.at||0)>seen&&m.by!==me);}
 const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dday=t=>{const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Aujourd’hui':d.toDateString()===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
-function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><p class="mute">Les messages restent. Pour chambrer, organiser, ou raconter la dernière main.</p><div class="chatlist" id="chatList"></div>`;
+function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><p class="mute">Ça reste. Chambrez.</p><div class="chatlist" id="chatList"></div>`;
   const list=$('#chatList');const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.dataset.init;
   const ms=chatMsgs();let lastDay='';
   list.innerHTML=ms.length?ms.map(m=>{const day=dday(m.at||0);const sep=day!==lastDay?`<div class="daysep">${esc(day)}</div>`:'';lastDay=day;const mine=m.by===me;
-    return sep+`<div class="msg ${mine?'mine':''}">${mine?'':av(m.by)}<div class="bub">${mine?'':`<b>${esc(nm(m.by))}</b>`}<span>${esc(m.text)}</span><time>${hhmm(m.at||0)}</time></div>${mine||isOwner?`<button class="del" data-delmsg="${esc(m.id)}" aria-label="Supprimer le message">×</button>`:''}</div>`;}).join(''):'<div class="empty">Personne n’a encore rien dit. Lance la conversation.</div>';
+    return sep+`<div class="msg ${mine?'mine':''}">${mine?'':av(m.by)}<div class="bub">${mine?'':`<b>${esc(nm(m.by))}</b>`}<span>${esc(m.text)}</span><time>${hhmm(m.at||0)}</time></div>${mine||isOwner?`<button class="del" data-delmsg="${esc(m.id)}" aria-label="Supprimer le message">×</button>`:''}</div>`;}).join(''):'<div class="empty">Silence radio. Lance les hostilités.</div>';
   list.dataset.init=1;if(atBottom)list.scrollTop=list.scrollHeight;}
 $('#chatBar').addEventListener('submit',async e=>{e.preventDefault();const i=$('#chatIn');const text=i.value.trim().slice(0,200);if(!text||!me)return;i.value='';
   if($('#chatBar').dataset.mode==='chat'){const id=Date.now().toString(36)+rid().slice(0,6);try{await db.doc('chat/'+id).set({id,by:me,text,at:Date.now()});}catch(err){toast('Message non envoyé');i.value=text;}}
@@ -618,7 +618,7 @@ let ob={step:'code',slot:null,name:'',pseudo:'',photo:null,stats:null,rerolls:0}
 
 function gate(html){setBg(GATE_BG);$('#gate').innerHTML=`<div class="box">${html}</div>`;$('#gate').hidden=false;$('#app').hidden=true;}
 const BOUNCER=`<svg class="bouncer" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="76" fill="#0a2e22" stroke="#2b1a10" stroke-width="6"/><path d="M30 160c4-34 24-50 50-50s46 16 50 50" fill="#141414"/><path d="M68 112l12 18 12-18" fill="#f6efe0"/><path d="M78 118h4l2 22h-8z" fill="#e5383b"/><ellipse cx="80" cy="70" rx="30" ry="34" fill="#c98a5c"/><path d="M50 60c0-22 60-22 60 0v-8c0-14-60-14-60 0z" fill="#141414"/><rect x="52" y="64" width="24" height="12" rx="4" fill="#141414"/><rect x="84" y="64" width="24" height="12" rx="4" fill="#141414"/><path d="M76 68h8" stroke="#141414" stroke-width="3"/><path d="M70 92q10 5 20 0" stroke="#7a4a2c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M112 76c6 0 6 10 0 10" fill="#c98a5c"/><path d="M114 78c4 2 4 8 0 10" stroke="#f2c14e" stroke-width="2" fill="none"/></svg>`;
-function obCode(){gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo"><div class="bouncer-sm">${BOUNCER}</div><h1>Halte. T’es sur la liste ?</h1><p class="mute">Tapis Club, réservé aux habitués. Donne le code.</p>
+function obCode(){gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo"><div class="bouncer-sm">${BOUNCER}</div><h1>Halte. T’es sur la liste ?</h1><p class="mute">Réservé aux habitués. Le code.</p>
   <form id="codef"><input class="codein" id="code" autocomplete="off" autocapitalize="characters" aria-label="Code secret"><button class="btn" style="width:100%">Entrer</button></form><p id="refus" class="mute" style="min-height:1.5em;margin-top:12px"></p>`);
   $('#code').focus();
   $('#codef').onsubmit=async e=>{e.preventDefault();const c=$('#code').value;const {data:ok}=await sb.rpc('check_code',{p_code:c});
@@ -638,12 +638,12 @@ function obItsMe(s){const p=P(s);gate(`<h1>C’est bien toi ?</h1><div style="ma
   $('#itsme').onclick=async()=>{const b=$('#itsme');b.disabled=true;b.textContent='Entrée…';const {error}=await sb.rpc('claim_player',{p_slot:s,p_code:clubCode,p_profile:{}});
     if(error){b.disabled=false;b.textContent='Oui, c’est moi';toast('Échec : '+error.message);return;}
     me=s;await loadAll();toast('Re-bonjour '+nm(s));enter();};}
-function obPseudo(){gate(`<h1>Salut ${esc(ob.name)}.<br>Ton nom de joueur ?</h1><p class="mute">C’est lui qui sera gravé sur la Ceinture.</p>
+function obPseudo(){gate(`<h1>Salut ${esc(ob.name)}.<br>Ton nom de joueur ?</h1><p class="mute">C’est lui qu’on gravera sur la Ceinture.</p>
   <form id="psf"><input id="ps" maxlength="22" value="${esc(ob.pseudo)}" placeholder="Le Requin du Flop" style="font-size:22px;text-align:center;margin-top:16px">
   <div class="row" style="margin-top:12px;justify-content:center"><button type="button" class="btn ghost" id="insp">Inspire-moi</button><button class="btn">Suivant</button></div></form>`);
   $('#insp').onclick=()=>{$('#ps').value=pick(PS_A)+' '+pick(PS_B);};
   $('#psf').onsubmit=e=>{e.preventDefault();const v=$('#ps').value.trim();if(!v){$('#ps').value=pick(PS_A)+' '+pick(PS_B);return;}ob.pseudo=v;obPhoto();};}
-function obPhoto(){gate(`<h1>Ta tête de joueur</h1><p class="mute">Une photo pour ta carte. La pire possible, c\u2019est plus drôle.</p>
+function obPhoto(){gate(`<h1>Ta tête de joueur</h1><p class="mute">La pire photo possible, c’est plus drôle.</p>
   ${ob.photo?'<p style="color:var(--gold);font-weight:700">L\u2019organisateur t\u2019a déjà fait un portrait. Garde-le ou change-le.</p>':''}<div id="phprev" class="av" style="width:150px;height:150px;margin:18px auto;font-size:60px;${ob.photo?`background-image:url('${safeUrl(ob.photo)}')`:''}">${ob.photo?'':esc(ob.pseudo[0]||'?')}</div>
   <input id="phin" type="file" accept="image/*">
   <div class="row" style="margin-top:14px;justify-content:center"><button class="btn ghost" id="skip">${ob.photo?'Sans photo':'Plus tard'}</button><button class="btn" id="phok" ${!ob.photo?'disabled':''}>${ob.photo?'Garder ce portrait':'Suivant'}</button></div>`);

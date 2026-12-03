@@ -317,8 +317,8 @@ export function createTable(root, opts) {
   }
   function renderHero(t, h) {
     const el = $('#pkHero'); const inH = (h.players || []).includes(me);
-    if (!t.seats.includes(me)) { el.innerHTML = `<div class="spect"><b>Mode spectateur</b> · tu regardes la partie. Les cartes des joueurs restent cachées jusqu'à l'abattage.</div>`; return; }
-    if (!inH || !mine) { el.innerHTML = (t.stacks[me] || 0) <= 0 ? '<div class="spect">Tu es éliminé. Reste pour chambrer, et vote pour la revanche.</div>' : ''; return; }
+    if (!t.seats.includes(me)) { el.innerHTML = `<div class="spect"><b>Spectateur</b> · tu mates, les cartes restent cachées.</div>`; return; }
+    if (!inH || !mine) { el.innerHTML = (t.stacks[me] || 0) <= 0 ? '<div class="spect">Éliminé. Reste pour chambrer.</div>' : ''; return; }
     const folded = (h.folded || {})[me]; const board = h.board || [];
     const bc = board.length >= 3 ? Poker.bestCards(mine.concat(board)) : null;
     const handName = bc ? Poker.handName(bc.score) : (mine[0][0] === mine[1][0] ? 'Paire servie' : (mine[0][1] === mine[1][1] ? 'Assorties' : 'Main de départ'));
@@ -341,7 +341,7 @@ export function createTable(root, opts) {
     const inH = (h.players || []).includes(me) && !(h.folded || {})[me] && !(h.allin || {})[me];
     if (!t.seats.includes(me) || !inH || h.result || !h.players) {
       el.innerHTML = h.result && h.result.winners.some(w => w.p === me) && !Object.keys(h.shown || {}).length && !opts.practice
-        ? `<div class="pk-wait"><button class="btn" data-pk="show">Montrer mes cartes</button><span class="mute small">Tu as gagné sans abattage : à toi de voir si tu montres.</span></div>`
+        ? `<div class="pk-wait"><button class="btn" data-pk="show">Montrer mes cartes</button><span class="mute small">Gagné sans abattage. Tu montres ?</span></div>`
         : `<div class="pk-wait mute">${h.result ? 'Prochaine main dans un instant…' : h.toAct ? 'À ' + esc(name(h.toAct)) + ' de parler' : 'Gégé distribue…'}</div>`;
       return;
     }
@@ -376,10 +376,10 @@ export function createTable(root, opts) {
       if (c.toCall === 0) opt.push(['check', 'Check']); else opt.push(['call', `Suivre ${fmt(Math.min(c.toCall, c.stack))}`]);
       opt.push(['callany', 'Suivre tout']);
       const preLbl = pre ? (pre.type === 'raise' ? `Relance à ${fmt(pre.to)}` : opt.find(o => o[0] === pre.type)?.[1] || pre.type) : '';
-      el.innerHTML = `<div class="pk-pre">${miniHero(t, h)}<div class="pre-head"><span class="mute small">Prépare ton coup avant ton tour</span>${pre ? `<span class="pre-sel">Prévu : <b>${esc(preLbl)}</b> <button data-pk="precancel">Annuler</button></span>` : ''}</div>
+      el.innerHTML = `<div class="pk-pre">${miniHero(t, h)}<div class="pre-head"><span class="mute small">Prépare ton coup</span>${pre ? `<span class="pre-sel">Prévu : <b>${esc(preLbl)}</b> <button data-pk="precancel">Annuler</button></span>` : ''}</div>
         <div class="pre-opts">${opt.map(([k, l]) => `<button class="${pre && pre.type === k ? 'on' : ''}" data-pre="${k}">${esc(l)}</button>`).join('')}
         ${c.canRaise ? `<button class="${pre && pre.type === 'raise' ? 'on' : ''}" data-pre="raise">Relance prévue…</button>` : ''}</div>
-        <div class="pre-raise" ${pre && pre.type === 'raise' ? '' : 'hidden'}><input type="number" id="pkPreTo" min="${c.minTo}" max="${c.maxTo}" value="${pre && pre.to || c.minTo}" inputmode="numeric" aria-label="Relance prévue jusqu'à"><span class="small mute">Relance jusqu'à ce montant si personne ne remise d'ici là.</span></div></div>`;
+        <div class="pre-raise" ${pre && pre.type === 'raise' ? '' : 'hidden'}><input type="number" id="pkPreTo" min="${c.minTo}" max="${c.maxTo}" value="${pre && pre.to || c.minTo}" inputmode="numeric" aria-label="Relance prévue jusqu'à"><span class="small mute">Si personne ne remise d’ici là.</span></div></div>`;
       const pt = $('#pkPreTo'); if (pt) pt.onchange = () => { if (pre && pre.type === 'raise') { pre.to = Math.max(c.minTo, Math.min(c.maxTo, Math.round(+pt.value || c.minTo))); pt.value = pre.to; renderActions(T, T.hand); } };
     }
   }
