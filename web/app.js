@@ -44,7 +44,7 @@ const photo=s=>safeUrl(P(s).photo);
 const ini=s=>(nm(s)[0]||'?').toUpperCase();
 function av(s,cls=''){const u=photo(s);return `<span class="av ${cls}" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(ini(s))}</span>`;}
 const owned=p=>!!p&&(p.uid===uid||(Array.isArray(p.uids)&&p.uids.includes(uid)));
-const taken=p=>!!p&&(!!p.uid||(Array.isArray(p.uids)&&p.uids.length>0));
+const taken=p=>!!p&&(!!p.uid||!!p.pseudo||(Array.isArray(p.uids)&&p.uids.length>0));
 const slots=()=>Object.keys(S.players).sort((a,b)=>nm(a).localeCompare(nm(b)));
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||rid();
 
