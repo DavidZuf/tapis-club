@@ -350,9 +350,9 @@ function settle(net){const cr=[],de=[];Object.entries(net).forEach(([s,v])=>{v=M
   while(i<de.length&&j<cr.length){const x=Math.min(de[i][1],cr[j][1]);if(x>0.005)T.push({from:de[i][0],to:cr[j][0],amt:Math.round(x*100)/100});de[i][1]-=x;cr[j][1]-=x;if(de[i][1]<0.005)i++;if(cr[j][1]<0.005)j++;}return T;}
 function transfersHTML(T){return T.length?T.map(t=>`<div class="transfer">${av(t.from)}<b>${esc(nm(t.from))}</b><span class="arrow">→</span>${av(t.to)}<b>${esc(nm(t.to))}</b><span class="amt">${eurAbs(t.amt)}</span></div>`).join(''):'<p class="mute">Personne ne doit rien à personne.</p>';}
 
-function nightForm({live}){
-  const L=live?S.live:null;const ps=L?Object.keys(L.players):slots();
-  modal(`<h2>${L?'Fin de soirée : on compte':'Saisir une soirée passée'}</h2>
+function nightForm({live,edit}){
+  const L=live?S.live:null;const E=edit||null;const ps=L?Object.keys(L.players):[...new Set(slots().concat(E?Object.keys(E.entries||{}):[]))];
+  modal(`<h2>${L?'Fin de soirée : on compte':E?'Modifier la soirée':'Saisir une soirée passée'}</h2>
   <p class="mute small">${L?'Entre ce que chacun a devant lui en jetons convertis en euros.':'Pour chaque joueur présent : ce qu’il a mis au total et ce avec quoi il est reparti. Laisse vide si absent.'}</p>
   ${L?'':`<label for="nf-date">Date</label><input id="nf-date" type="date" value="${today()}"><label for="nf-host">Chez qui ?</label><select id="nf-host"><option value="">—</option>${slots().map(s=>`<option value="${esc(s)}">${esc(nm(s))}</option>`).join('')}</select>`}
   <div class="panel" style="margin-top:12px;padding:10px 12px"><table><thead><tr><th>Joueur</th><th class="r">Misé</th><th class="r">Reparti avec</th></tr></thead><tbody>
@@ -360,11 +360,14 @@ function nightForm({live}){
   </tbody></table></div>
   <p id="nf-check" class="small" style="margin-top:8px"></p>
   <label for="nf-phx">Le Phénix de la soirée (gagné après avoir presque tout perdu)</label><select id="nf-phx"><option value="">Personne</option>${ps.map(s=>`<option value="${esc(s)}">${esc(nm(s))}</option>`).join('')}</select>
-  <label for="nf-photo">Photo de la soirée</label><input id="nf-photo" type="file" accept="image/*">
+  <label for="nf-photo">${E&&E.photo?'Remplacer la photo (sinon on garde l\u2019actuelle)':'Photo de la soirée'}</label><input id="nf-photo" type="file" accept="image/*">
   <label for="nf-note">Le mot de la fin</label><input id="nf-note" maxlength="140" placeholder="Hugo a encore joué 7-2…">
   <div id="nf-tr" style="margin-top:12px"></div>
   <div class="row" style="margin-top:16px"><button class="btn" id="nf-save">Enregistrer la soirée</button></div>`);
   const sheet=$('#sheet');
+  if(E){$('#nf-date').value=E.date||today();$('#nf-host').value=E.host||'';$('#nf-phx').value=E.phoenix||'';$('#nf-note').value=E.note||'';
+    Object.entries(E.entries||{}).forEach(([s,x])=>{const i=sheet.querySelector(`[data-in="${CSS.escape(s)}"]`),o=sheet.querySelector(`[data-out="${CSS.escape(s)}"]`);if(i)i.value=x.in;if(o)o.value=x.out;});
+    $('#nf-save').textContent='Enregistrer les modifications';}
   const read=()=>{const e={};sheet.querySelectorAll('[data-out]').forEach(i=>{const s=i.dataset.out;const inp=sheet.querySelector(`[data-in="${CSS.escape(s)}"]`);const a=parseFloat(inp.value),o=parseFloat(i.value);if(!isNaN(a)||!isNaN(o)){if(!isNaN(a)&&!isNaN(o))e[s]={in:a,out:o};else e[s]={in:a||0,out:o||0,partial:true};}});return e;};
   const upd=()=>{const e=read();const ti=Object.values(e).reduce((a,x)=>a+x.in,0),to=Object.values(e).reduce((a,x)=>a+x.out,0);const d=Math.round((to-ti)*100)/100;
     $('#nf-check').innerHTML=Object.keys(e).length?(Math.abs(d)<0.01?`<span class="pos">Le compte est bon : ${eurAbs(ti)} misés, ${eurAbs(to)} répartis.</span>`:`<span class="neg">Écart de ${eur(d)} entre ce qui a été misé (${eurAbs(ti)}) et ce qui est reparti (${eurAbs(to)}).</span>`):'';
@@ -373,11 +376,12 @@ function nightForm({live}){
   $('#nf-save').onclick=async()=>{const e=read();if(Object.keys(e).length<2){toast('Il faut au moins deux joueurs');return;}
     Object.values(e).forEach(x=>delete x.partial);
     const btn=$('#nf-save');btn.disabled=true;btn.textContent='Enregistrement…';
-    let ph=null;const f=$('#nf-photo').files[0];if(f){ph=await upload(f);}
-    const id=rid();const n={id,date:L?L.date:($('#nf-date').value||today()),host:L?L.host||'':$('#nf-host').value,entries:e,phoenix:$('#nf-phx').value||null,photo:ph,note:$('#nf-note').value.slice(0,140),created:Date.now(),by:me};
+    let ph=E?E.photo||null:null;const f=$('#nf-photo').files[0];if(f){ph=await upload(f)||ph;}
+    const id=E?E.id:rid();const n={id,date:L?L.date:($('#nf-date').value||today()),host:L?L.host||'':$('#nf-host').value,entries:e,phoenix:$('#nf-phx').value||null,photo:ph,note:$('#nf-note').value.slice(0,140),created:E?E.created||Date.now():Date.now(),by:E?E.by||me:me};
+    if(E){['buyIn','elims','allins'].forEach(k=>{if(E[k]!==undefined)n[k]=E[k];});n.edited=Date.now();n.editedBy=me;}
     if(L){n.buyIn=L.buyIn;n.elims=Object.entries(L.players).filter(([,p])=>p.outBy).map(([s,p])=>({victim:s,by:p.outBy}));n.allins={};Object.entries(L.players).forEach(([s,p])=>{if(p.allins)n.allins[s]=p.allins;});}
-    try{await db.doc('nights/'+id).set(n);if(L)await db.doc('live/night').delete();closeModal();
-      const prev=belt().holder;toast('Soirée enregistrée');const w=nightWinner(n);if(w)celebrate(w,prev);}
+    try{const prev=belt().holder;await db.doc('nights/'+id).set(n);if(L)await db.doc('live/night').delete();closeModal();
+      if(E){toast('Soirée modifiée');return;}toast('Soirée enregistrée');const w=nightWinner(n);if(w)celebrate(w,prev);}
     catch(err){btn.disabled=false;btn.textContent='Enregistrer la soirée';toast('Échec : '+(err.code||'erreur'));}};
 }
 function celebrate(w,prev){modal(`<div style="text-align:center"><div class="belt" style="max-width:420px;margin:0 auto">${beltSVG()}<span class="face" style="${photo(w)?`background-image:url('${photo(w)}')`:''}">${photo(w)?'':esc(ini(w))}</span></div>
@@ -389,7 +393,7 @@ function nightDetail(id){const n=S.nights.find(x=>x.id===id);if(!n)return;const 
   <div class="panel" style="margin-top:12px"><table><tbody>${rows.map(([s,v],i)=>`<tr><td class="rank">${i+1}</td><td><span class="who">${av(s)}${esc(nm(s))}${s===n.phoenix?' <span class="tag red">Phénix</span>':''}</span></td><td class="r small mute">${eurAbs(n.entries[s].in)} → ${eurAbs(n.entries[s].out)}</td><td class="r num ${v>=0?'pos':'neg'}">${eur(v)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:14px">Qui paie qui</h3>${transfersHTML(settle(net))}
   ${(n.elims||[]).length?`<h3 style="margin-top:14px">Exécutions</h3><p class="small">${n.elims.map(e=>esc(nm(e.victim))+' sorti par '+esc(nm(e.by))).join(' · ')}</p>`:''}
-  ${isOwner||n.by===me?`<button class="btn ghost sm" data-delnight="${esc(n.id)}" style="margin-top:16px">Supprimer cette soirée</button>`:''}`);}
+  <div class="row" style="margin-top:16px"><button class="btn sm" data-editnight="${esc(n.id)}">Modifier</button>${isOwner||n.by===me?`<button class="btn ghost sm" data-delnight="${esc(n.id)}">Supprimer cette soirée</button>`:''}</div>`);}
 
 /* ---------- SOUVENIRS ---------- */
 const KINDS={legend:'Coup légendaire',badbeat:'Bad beat',night:'Soirée'};
@@ -535,7 +539,7 @@ function react(e,from,id){if(seenFx.has(id))return;seenFx.add(id);fly(e,nm(from)
 
 /* ================= événements ================= */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-delmem],[data-delmsg],[data-outby],[data-flip]');
+  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-editnight],[data-delmem],[data-delmsg],[data-outby],[data-flip]');
   if(!t)return;const d=t.dataset;
   if(d.fire!==undefined){e.stopPropagation();const m=S.memories.find(x=>x.id===d.fire);if(!m||!me)return;const f=Object.assign({},m.fires||{});if(f[me])delete f[me];else{f[me]=1;fly('🔥');}
     try{await db.doc('memories/'+m.id).set(Object.assign({},m,{fires:f}));}catch(err){toast('Échec');}if(!$('#modal').hidden)setTimeout(()=>memDetail(m.id),150);return;}
@@ -562,6 +566,7 @@ document.addEventListener('click',async e=>{
   else if(d.delitem){const p=JSON.parse(JSON.stringify(S.planning));p.items=p.items.filter(y=>y.id!==d.delitem);savePlan(p);}
   else if(d.vote){try{const v=Object.assign({},S.votes&&S.votes.v||{});v[me]=d.vote;S.votes={v};render();await db.doc('votes/online').set({v});}catch(err){toast('Vote non enregistré');}}
   else if(d.react){const id=rid();react(d.react,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e:d.react,from:me,id}});}catch(err){}}
+  else if(d.editnight){const n=S.nights.find(x=>x.id===d.editnight);if(n)nightForm({live:false,edit:n});}
   else if(d.delnight){if(t.dataset.sure){await db.doc('nights/'+d.delnight).delete();closeModal();toast('Soirée supprimée');}else{t.dataset.sure=1;t.textContent='Sûr ? Clique encore pour supprimer définitivement';}}
   else if(d.delmsg){await db.doc('chat/'+d.delmsg).delete().catch(()=>toast('Échec'));}
   else if(d.delmem){if(t.dataset.sure){await db.doc('memories/'+d.delmem).delete();closeModal();toast('Souvenir supprimé');}else{t.dataset.sure=1;t.textContent='Sûr ? Clique encore';}}
