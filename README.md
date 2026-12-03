@@ -10,11 +10,11 @@ L'app poker des potes : palmarès et Ceinture, minuteur de soirée, qui doit quo
 ## Mise en ligne (une seule fois)
 
 ### 1. Base de données
-Supabase → **SQL Editor** → New query → colle tout `supabase/migrations/0001_init.sql` → **Run**.
+Supabase → **SQL Editor** → New query → colle `supabase/migrations/0001_init.sql` → **Run**, puis pareil avec `0002_multi_appareils.sql`.
 
 ### 2. Connexion sans e-mail
 Supabase → **Authentication → Sign In / Providers** → active **Allow anonymous sign-ins**.
-(Le code du club protège l'entrée. Code de départ : `TAPIS`.)
+Personne ne voit de connexion : juste le code du club (`TAPIS` au départ), puis « montre ta carte ». Depuis un nouvel appareil, on retape le code et on retourne sa carte (« C'est bien toi ? »).
 
 ### 3. Gégé (le croupier)
 - Supabase → avatar en haut à droite → **Account preferences → Access Tokens** → *Generate new token* → copie-le.

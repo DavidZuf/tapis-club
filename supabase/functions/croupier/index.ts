@@ -215,7 +215,7 @@ Deno.serve(async (req) => {
     if (!user) return j({ error: "Non connecté" }, 401);
     const { data: pl } = await sb.from("docs").select("path,data").eq("collection", "players");
     const players: Players = Object.fromEntries((pl || []).map((r: any) => [r.path.split("/")[1], r.data]));
-    const me = Object.keys(players).find((s) => players[s].uid === user.id);
+    const me = Object.keys(players).find((s) => players[s].uid === user.id || (Array.isArray((players[s] as any).uids) && (players[s] as any).uids.includes(user.id)));
     if (!me) return j({ error: "Tu n'es pas membre du club" }, 403);
     const body = await req.json().catch(() => ({}));
     for (let attempt = 0; attempt < 4; attempt++) {

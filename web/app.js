@@ -43,6 +43,8 @@ const safeUrl=u=>typeof u==='string'&&(/^https:\/\//.test(u)||/^\/[a-z0-9/_.-]+$
 const photo=s=>safeUrl(P(s).photo);
 const ini=s=>(nm(s)[0]||'?').toUpperCase();
 function av(s,cls=''){const u=photo(s);return `<span class="av ${cls}" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(ini(s))}</span>`;}
+const owned=p=>!!p&&(p.uid===uid||(Array.isArray(p.uids)&&p.uids.includes(uid)));
+const taken=p=>!!p&&(!!p.uid||(Array.isArray(p.uids)&&p.uids.length>0));
 const slots=()=>Object.keys(S.players).sort((a,b)=>nm(a).localeCompare(nm(b)));
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||rid();
 
@@ -190,7 +192,7 @@ function openProfile(s){
   </div>
   ${pt?`<p style="margin-top:12px">En ligne : <b>${pt.pts} pokints</b> sur ${pt.g} partie${pt.g>1?'s':''}, ${pt.w} victoire${pt.w>1?'s':''}.</p>`:''}
   ${B.length?`<h3 style="margin-top:16px">Badges</h3><div class="row" style="margin-top:8px">${B.map(b=>`<span class="tag gold">${esc(b.t)}</span>`).join('')}</div>`:''}
-  ${s===me?`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="editme">Modifier pseudo ou photo</button>${isOwner?'<button class="btn ghost" data-act="settings">Réglages du club</button>':''}</div>`:''}`);
+  ${s===me?`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="editme">Modifier pseudo ou photo</button><button class="btn ghost" data-act="leave">Ce n\u2019est pas moi</button>${isOwner?'<button class="btn ghost" data-act="settings">Réglages du club</button>':''}</div>`:''}`);
 }
 
 /* ---------- SOIRÉE / TABLE PHYSIQUE ---------- */
@@ -444,10 +446,11 @@ const actions={
   stand:()=>croupier('stand'),
   startgame:async t=>{t.disabled=true;await croupier('start');t.disabled=false;},
   abort:t=>{if(t.dataset.sure){croupier('abort');}else{t.dataset.sure=1;t.textContent='Sûr ? La partie sera perdue';}},
+  leave:async t=>{if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Sûr ? Re-clique pour déconnecter cet appareil';return;}await sb.rpc('leave_player');location.reload();},
   editme:()=>{const p=P(me);modal(`<h2>Mon profil</h2><label for="e-ps">Pseudo</label><input id="e-ps" maxlength="22" value="${esc(p.pseudo||'')}"><label for="e-ph">Nouvelle photo</label><input id="e-ph" type="file" accept="image/*"><div class="row" style="margin-top:16px"><button class="btn" id="e-save">Enregistrer</button></div>`);
     $('#e-save').onclick=async()=>{const b=$('#e-save');b.disabled=true;const patch={pseudo:$('#e-ps').value.trim()||p.pseudo};const f=$('#e-ph').files[0];if(f){const id=await upload(f);if(id)patch.photo=id;}try{await db.doc('players/'+me).update(patch);closeModal();toast('Profil mis à jour');}catch(e){b.disabled=false;toast('Échec');}};},
   settings:()=>{modal(`<h2>Réglages du club</h2><p class="mute small">Visible seulement par toi, l\u2019admin.</p><label for="s-code">Nouveau code secret</label><input id="s-code" maxlength="20" placeholder="TAPIS au départ"><div class="row" style="margin-top:12px"><button class="btn" id="s-save">Changer le code</button></div>
-    <h3 style="margin-top:20px">Libérer une carte joueur</h3><p class="small mute">Si quelqu’un s’est trompé de nom à l’inscription.</p><div class="toggles" style="margin-top:8px">${slots().filter(s=>P(s).uid).map(s=>`<button data-free="${esc(s)}">${esc(nm(s))}</button>`).join('')}</div>`);
+    <h3 style="margin-top:20px">Libérer une carte joueur</h3><p class="small mute">Si quelqu’un s’est trompé de nom à l’inscription.</p><div class="toggles" style="margin-top:8px">${slots().filter(s=>taken(P(s))).map(s=>`<button data-free="${esc(s)}">${esc(nm(s))}</button>`).join('')}</div>`);
     $('#s-save').onclick=async()=>{const c=$('#s-code').value.trim();if(c.length<3){toast('3 caractères minimum');return;}const {error}=await sb.rpc('set_code',{p_code:c});toast(error?'Échec : '+error.message:'Code changé. Préviens les potes !');};
     $('#sheet').querySelectorAll('[data-free]').forEach(b=>b.onclick=async()=>{const s=b.dataset.free;const {error}=await sb.rpc('free_player',{p_slot:s});toast(error?'Échec':P(s).name+' est libéré');closeModal();});}
 };
@@ -480,10 +483,19 @@ function obCode(){gate(`${BOUNCER}<h1>Halte. T’es sur la liste ?</h1><p class=
     if(ok){clubCode=c;next();}else{const b=$('#gate .box');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('#refus').textContent=pick(REFUS);}};}
 let sessionOk=false;
 function obWho(){const ss=slots();gate(`<h1>Montre ta carte</h1><p class="mute">Retourne celle à ton nom.</p>
-  <div class="pick">${ss.map(s=>{const p=P(s);return `<button data-claim-slot="${esc(s)}" ${p.uid?'disabled':''} class="${p.photo?'hasph':''}" style="${p.photo?`background-image:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.85)),url('${safeUrl(p.photo)}')`:''}">${esc(p.name)}<small>${p.uid?'déjà pris par '+esc(p.pseudo||''):'libre'}</small></button>`;}).join('')}</div>
+  <div class="pick">${ss.map(s=>{const p=P(s);return `<button data-claim-slot="${esc(s)}" class="${p.photo?'hasph':''}" style="${p.photo?`background-image:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.85)),url('${safeUrl(p.photo)}')`:''}">${esc(p.name)}<small>${taken(p)?esc(p.pseudo||'déjà signé'):'libre'}</small></button>`;}).join('')}</div>
   <details ${ss.length?"":"open"}><summary class="mute">Je ne suis pas dans la liste</summary><form id="newf" class="row" style="margin-top:10px"><input id="newname" maxlength="24" placeholder="Ton prénom" style="flex:1;width:auto"><button class="btn sm">Créer ma carte</button></form></details>`);
-  $('#gate').querySelectorAll('[data-claim-slot]').forEach(b=>b.onclick=()=>{ob.slot=b.dataset.claimSlot;ob.name=P(ob.slot).name;ob.photo=P(ob.slot).photo||null;ob.step='pseudo';obPseudo();});
-  $('#newf').onsubmit=e=>{e.preventDefault();const n=$('#newname').value.trim();if(!n)return;let s=slugify(n);while(S.players[s])s+='-'+Math.floor(Math.random()*9);ob.slot=s;ob.name=n;ob.isNew=true;obPseudo();};}
+  $('#gate').querySelectorAll('[data-claim-slot]').forEach(b=>b.onclick=()=>{const s=b.dataset.claimSlot;const p=P(s);
+    if(taken(p))return obItsMe(s);
+    ob.slot=s;ob.name=p.name;ob.photo=p.photo||null;ob.step='pseudo';obPseudo();});
+  $('#newf').onsubmit=e=>{e.preventDefault();const n=$('#newname').value.trim();if(!n)return;let s=slugify(n);while(S.players[s])s+='-'+Math.floor(Math.random()*9);ob.slot=s;ob.name=n;ob.photo=null;ob.isNew=true;obPseudo();};}
+function obItsMe(s){const p=P(s);gate(`<h1>C’est bien toi ?</h1><div style="margin:18px 0">${futCard(p,{flip:false})}</div>
+  <div class="row" style="justify-content:center"><button class="btn ghost" id="notme">Non, retour</button><button class="btn" id="itsme">Oui, c’est moi</button></div>`);
+  setTimeout(()=>$('.fut')&&$('.fut').classList.add('flip'),200);
+  $('#notme').onclick=obWho;
+  $('#itsme').onclick=async()=>{const b=$('#itsme');b.disabled=true;b.textContent='Entrée…';const {error}=await sb.rpc('claim_player',{p_slot:s,p_code:clubCode,p_profile:{}});
+    if(error){b.disabled=false;b.textContent='Oui, c’est moi';toast('Échec : '+error.message);return;}
+    me=s;await loadAll();toast('Re-bonjour '+nm(s));enter();};}
 function obPseudo(){gate(`<h1>Salut ${esc(ob.name)}.<br>Ton nom de joueur ?</h1><p class="mute">C’est lui qui sera gravé sur la Ceinture.</p>
   <form id="psf"><input id="ps" maxlength="22" value="${esc(ob.pseudo)}" placeholder="Le Requin du Flop" style="font-size:22px;text-align:center;margin-top:16px">
   <div class="row" style="margin-top:12px;justify-content:center"><button type="button" class="btn ghost" id="insp">Inspire-moi</button><button class="btn">Suivant</button></div></form>`);
@@ -515,7 +527,7 @@ function obCard(){const p=Object.assign({name:ob.name,pseudo:ob.pseudo,photo:ob.
     for(let i=0;i<14;i++)setTimeout(()=>fly(pick(['🃏','💰','🔥','♠️','♥️'])),i*90);setTimeout(enter,900);};}
 function enter(){window.scrollTo(0,0);$('#gate').hidden=true;$('#app').hidden=false;route();}
 function next(){
-  const mine=Object.entries(S.players).find(([,p])=>p.uid===uid);
+  const mine=Object.entries(S.players).find(([,p])=>owned(p));
   if(mine){me=mine[0];return enter();}
   if(!clubCode)return obCode();
   ob.step='who';obWho();
