@@ -317,7 +317,7 @@ function rSoiree(el){
   const L=S.live;
   if(!L||!L.players){
     if(!setup.players.length)setup.players=slots();
-    el.innerHTML=`<h1>Nouvelle soirée</h1><p class="mute">Minuteur, recaves, et à la fin on voit qui raque.</p>
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><div><h1>Nouvelle soirée</h1><p class="mute">Minuteur, recaves, et à la fin on voit qui raque.</p></div><button class="btn ghost sm" data-act="qrlive">QR code · mode soirée</button></div>
     <div class="grid2" style="margin-top:18px"><div class="panel">
       <label>Qui est là ?</label><div class="toggles ppl">${slots().map(s=>`<button data-tog="${esc(s)}" class="${setup.players.includes(s)?'on':''}" aria-pressed="${setup.players.includes(s)}">${av(s)}<span>${esc(nm(s))}</span></button>`).join('')||'<span class="mute">Aucun joueur inscrit</span>'}</div>
       <div class="row" style="margin-top:6px"><div style="flex:1"><label for="buyin">Cave (€)</label><input id="buyin" type="number" min="1" step="1" inputmode="decimal" value="${setup.buyIn}"></div>
