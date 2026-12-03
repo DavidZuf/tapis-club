@@ -115,17 +115,70 @@ function route(){const h=location.hash.slice(1);view=['accueil','soiree','enlign
 window.addEventListener('hashchange',route);
 
 /* ---------- ACCUEIL / PALMARÈS ---------- */
-function beltSVG(){return `<svg viewBox="0 0 600 260" role="img" aria-label="La Ceinture">
-<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#a8701a"/></linearGradient>
-<linearGradient id="lt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2416"/><stop offset=".5" stop-color="#1c110a"/><stop offset="1" stop-color="#2d1b10"/></linearGradient></defs>
-<path d="M0 95 Q300 70 600 95 L600 175 Q300 150 0 175Z" fill="url(#lt)"/>
-<path d="M0 103 Q300 78 600 103M0 167 Q300 142 600 167" stroke="#c8912a" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
-${[70,140,460,530].map(x=>`<g transform="translate(${x} 130)"><rect x="-30" y="-36" width="60" height="72" rx="10" fill="url(#gd)" stroke="#7a5212" stroke-width="2"/><circle r="15" fill="#e5383b" stroke="#fff" stroke-width="4"/><circle r="6" fill="#fff"/></g>`).join('')}
-<path d="M300 22 L392 48 L420 130 L392 212 L300 238 L208 212 L180 130 L208 48Z" fill="url(#gd)" stroke="#7a5212" stroke-width="3"/>
-<path d="M300 40 L380 62 L404 130 L380 198 L300 220 L220 198 L196 130 L220 62Z" fill="none" stroke="#fff1b8" stroke-width="2"/>
-${Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return `<circle cx="${300+Math.cos(a)*100}" cy="${130+Math.sin(a)*92}" r="5" fill="#fff8dc" stroke="#a8701a"/>`;}).join('')}
-<text x="300" y="214" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="18" fill="#5a3a0a">TAPIS CLUB</text>
-<text x="300" y="60" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="15" fill="#5a3a0a">CHAMPION</text></svg>`;}
+function beltSVG(){
+  const yr=season&&season!=='all'?season:String(new Date().getFullYear());
+  const cx=300,cy=128;
+  const star=(n,r1,r2,rot=0)=>Array.from({length:n*2},(_,i)=>{const r=i%2?r2:r1,a=rot+i*Math.PI/n;return (cx+Math.cos(a)*r).toFixed(1)+','+(cy+Math.sin(a)*r).toFixed(1);}).join(' ');
+  const gems=Array.from({length:16},(_,i)=>{const a=-Math.PI/2+i*Math.PI/8;return `<circle cx="${(cx+Math.cos(a)*63).toFixed(1)}" cy="${(cy+Math.sin(a)*63).toFixed(1)}" r="${i%4===0?4.4:2.9}" fill="url(#${i%4===0?'ruby':i%2?'diam':'emer'})" stroke="#6b4a10" stroke-width=".8"/>`;}).join('');
+  const side=(x,suit,red,flip)=>`<g transform="translate(${x} ${cy}) scale(${flip?-.86:.86} .86)">
+    <path d="M-34 -44 Q0 -56 34 -44 L38 0 Q34 40 0 52 Q-34 40 -38 0Z" fill="url(#gold)" stroke="#5c3d08" stroke-width="2"/>
+    <path d="M-27 -36 Q0 -46 27 -36 L30 0 Q27 32 0 42 Q-27 32 -30 0Z" fill="url(#enamel)" stroke="url(#goldEdge)" stroke-width="2.5"/>
+    <text x="0" y="13" text-anchor="middle" font-size="40" fill="${red?'url(#rubyText)':'url(#gold)'}" font-family="serif">${suit}</text>
+    ${[[-24,-30],[24,-30],[-25,26],[25,26]].map(([a,b2])=>`<circle cx="${a}" cy="${b2}" r="2.6" fill="#fff4c9" stroke="#7a5212" stroke-width=".8"/>`).join('')}
+  </g>`;
+  return `<svg viewBox="0 0 600 260" role="img" aria-label="La Ceinture du Tapis Club">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".22" stop-color="#f6d77a"/><stop offset=".5" stop-color="#d9a637"/><stop offset=".72" stop-color="#a8701a"/><stop offset="1" stop-color="#f1cf6e"/></linearGradient>
+  <linearGradient id="goldEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8d6"/><stop offset=".5" stop-color="#b98322"/><stop offset="1" stop-color="#ffe9a1"/></linearGradient>
+  <radialGradient id="enamel" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#070707"/></radialGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".12" stop-color="#1b1b1b"/><stop offset=".85" stop-color="#0a0a0a"/><stop offset="1" stop-color="#262626"/></linearGradient>
+  <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".7" fill="rgba(255,255,255,.05)"/><circle cx="4.5" cy="4" r=".6" fill="rgba(0,0,0,.35)"/></pattern>
+  <radialGradient id="ruby" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd0d0"/><stop offset=".35" stop-color="#e5383b"/><stop offset="1" stop-color="#5c0b10"/></radialGradient>
+  <radialGradient id="emer" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d6ffe6"/><stop offset=".35" stop-color="#2fae64"/><stop offset="1" stop-color="#0b3d22"/></radialGradient>
+  <radialGradient id="diam" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d7e8ff"/><stop offset="1" stop-color="#7b8ca8"/></radialGradient>
+  <linearGradient id="rubyText" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a8a"/><stop offset="1" stop-color="#b3161d"/></linearGradient>
+  <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5383b"/><stop offset="1" stop-color="#8e161b"/></linearGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <path id="arcTop" d="M ${cx-73} ${cy} A 73 73 0 0 1 ${cx+73} ${cy}"/>
+  <path id="arcBot" d="M ${cx-83} ${cy} A 83 83 0 0 0 ${cx+83} ${cy}"/>
+  <clipPath id="plates"><polygon points="${star(16,106,92,-Math.PI/2)}"/><rect x="60" y="78" width="140" height="100"/><rect x="400" y="78" width="140" height="100"/></clipPath>
+</defs>
+<!-- sangle en cuir -->
+<path d="M8 104 Q300 72 592 104 L592 156 Q300 124 8 156Z" fill="url(#leather)"/>
+<path d="M8 104 Q300 72 592 104 L592 156 Q300 124 8 156Z" fill="url(#grain)"/>
+<path d="M12 111 Q300 80 588 111M12 149 Q300 117 588 149" stroke="#c9932f" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".9"/>
+${[30,52,74].map(x=>`<ellipse cx="${x}" cy="130" rx="3.5" ry="4.5" fill="#000" stroke="#555" stroke-width="1"/>`).join('')}
+<rect x="548" y="110" width="28" height="40" rx="5" fill="url(#gold)" stroke="#5c3d08" stroke-width="2"/><rect x="556" y="118" width="12" height="24" rx="3" fill="#0a0a0a"/>
+<!-- plaques latérales -->
+${side(96,'♠',false,false)}${side(166,'♥',true,false)}${side(434,'♦',true,true)}${side(504,'♣',false,true)}
+<!-- plaque centrale -->
+<polygon points="${star(16,110,96,-Math.PI/2)}" fill="#5c3d08"/>
+<polygon points="${star(16,106,92,-Math.PI/2)}" fill="url(#gold)" stroke="#fff3c4" stroke-width="1.2"/>
+<circle cx="${cx}" cy="${cy}" r="88" fill="url(#enamel)" stroke="url(#goldEdge)" stroke-width="5"/>
+<circle cx="${cx}" cy="${cy}" r="81" fill="none" stroke="#d9a637" stroke-width="1" stroke-dasharray="2 3"/>
+<text font-family="Denora, Georgia, serif" font-size="14" letter-spacing="2.5" fill="url(#gold)"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">CHAMPION DU CLUB</textPath></text>
+<text font-family="Denora, Georgia, serif" font-size="13" letter-spacing="3.5" fill="url(#gold)"><textPath href="#arcBot" startOffset="50%" text-anchor="middle">★ TAPIS CLUB ★</textPath></text>
+${gems}
+<circle cx="${cx}" cy="${cy}" r="54" fill="url(#gold)" stroke="#5c3d08" stroke-width="2"/>
+<circle cx="${cx}" cy="${cy}" r="49" fill="#1a1206"/>
+<!-- lauriers -->
+${[-1,1].map(k=>`<g transform="translate(${cx} ${cy}) scale(${k} 1)">${Array.from({length:6},(_,i)=>{const a=(100+i*17)*Math.PI/180;const x=Math.cos(a)*57,y=Math.sin(a)*57;return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7" ry="3.2" transform="rotate(${(100+i*17+70)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="url(#gold)" stroke="#6b4a10" stroke-width=".6"/>`;}).join('')}</g>`).join('')}
+<!-- couronne -->
+<g transform="translate(${cx} ${cy-102})">
+  <path d="M-30 14 L-34 -12 L-17 2 L0 -20 L17 2 L34 -12 L30 14Z" fill="url(#gold)" stroke="#5c3d08" stroke-width="1.8"/>
+  <rect x="-31" y="12" width="62" height="9" rx="2" fill="url(#gold)" stroke="#5c3d08" stroke-width="1.4"/>
+  <circle cx="0" cy="-20" r="4.5" fill="url(#ruby)"/><circle cx="-34" cy="-12" r="3.5" fill="url(#emer)"/><circle cx="34" cy="-12" r="3.5" fill="url(#emer)"/>
+  <circle cx="-14" cy="16.5" r="2.4" fill="url(#diam)"/><circle cx="0" cy="16.5" r="2.4" fill="url(#ruby)"/><circle cx="14" cy="16.5" r="2.4" fill="url(#diam)"/>
+</g>
+<!-- ruban saison -->
+<g transform="translate(${cx} ${cy+108})">
+  <path d="M-74 -12 L-90 -2 L-74 8 Z M74 -12 L90 -2 L74 8Z" fill="#6d1014"/>
+  <rect x="-70" y="-14" width="140" height="22" rx="3" fill="url(#ribbon)" stroke="#f3d27a" stroke-width="1.2"/>
+  <text x="0" y="2" text-anchor="middle" font-family="Denora, Georgia, serif" font-size="13" letter-spacing="3" fill="#fff4d6">SAISON ${esc(yr)}</text>
+</g>
+<!-- reflet qui passe -->
+<g clip-path="url(#plates)"><rect class="belt-shine" x="-140" y="0" width="120" height="260" fill="url(#shine)" transform="skewX(-18)"/></g>
+</svg>`;}
 
 function rAccueil(el){
   if(!season)season=seasons()[0];
