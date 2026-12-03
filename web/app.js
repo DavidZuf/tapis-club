@@ -334,7 +334,7 @@ function rOnline(el){
     const seats=(t&&t.status==='lobby'?t.seats:[])||[];const v=S.votes&&S.votes.v||{};const tally={};Object.values(v).forEach(c=>tally[c]=(tally[c]||0)+1);const mx=Math.max(1,...Object.values(tally));
     const last=t&&t.status==='finished'?t:null;const res=S.results.slice().sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,5);
     el.innerHTML=`<h1>La table en ligne</h1><p class="mute">On joue des pokints : 1 000 chacun au départ, blindes qui doublent toutes les 10 mains, le dernier debout prend 10 pokints. De 2 à 9 joueurs, Gégé distribue.</p>
-    ${last?`<div class="panel" style="margin-top:16px;border-color:var(--gold)"><span class="mute small">Dernière partie</span><h2>${esc(nm(last.winner))} remporte la partie</h2></div>`:''}
+    ${last?`<div class="panel lastwin" style="margin-top:16px;border-color:var(--gold)"><div class="who">${av(last.winner,'lg')}<div style="flex:1"><span class="mute small">Dernière partie</span><h2>${esc(nm(last.winner))} remporte la partie</h2></div></div><div class="row" style="margin-top:12px"><button class="btn red" data-act="rematch">Rejouer avec les mêmes</button><button class="btn ghost sm" data-act="showlast">Voir le podium</button></div></div>`:''}
     <div class="grid2" style="margin-top:16px;align-items:start">
      <div class="panel"><h3>Autour de la table (${seats.length}/9)</h3><div class="plist" style="margin-top:12px">${seats.map(s=>`<div class="prow"><span class="who">${av(s)}<b>${esc(nm(s))}</b>${s===b.holder?' <span class="tag gold">Champion · prime +5</span>':''}${s===topVote(tally)?' <span class="tag red">Challenger</span>':''}</span></div>`).join('')||'<p class="mute">Personne n’est assis.</p>'}</div>
       <div class="row" style="margin-top:14px">${seats.includes(me)?'<button class="btn ghost" data-act="stand">Me lever</button>':'<button class="btn" data-act="sit">M’asseoir</button>'}<button class="btn red" data-act="startgame" ${seats.length<2||!seats.includes(me)?'disabled':''}>Distribuer</button></div>
@@ -385,8 +385,16 @@ async function pkAction(a){if(acting)return;acting=true;const extra={action:a};i
   if(a==='afk'){acting=false;croupier('tick');return;}
   await croupier('act',extra);acting=false;}
 let lastFinished=null;
-function showResults(t,tries=0){const r=S.results.filter(x=>(x.created||0)>=(t.started||0)).sort((a,b)=>(b.created||0)-(a.created||0))[0];if(!r||!r.ranking){if(tries<5)setTimeout(()=>showResults(t,tries+1),800);return;}
-  modal(`<div style="text-align:center"><h1>${esc(nm(t.winner))}</h1><p class="mute">remporte la partie en ligne</p><div class="panel" style="margin-top:14px;text-align:left">${r.ranking.map((s,i)=>`<div class="transfer"><span class="rank">${i+1}</span>${av(s)}<b>${esc(nm(s))}</b><span class="amt">+${r.points[s]||0}</span></div>`).join('')}</div><button class="btn" data-close style="margin-top:14px">Retour au lobby</button></div>`);}
+function showResults(t,tries=0){const r=S.results.filter(x=>(x.created||0)>=(t.started||0)).sort((a,b)=>(b.created||0)-(a.created||0))[0];if(!r||!r.ranking){if(tries<6)setTimeout(()=>showResults(t,tries+1),800);return;}
+  const w=r.ranking[0];const u=photo(w);const medals=['🥇','🥈','🥉'];
+  const prime=r.champion&&r.elimBy&&r.elimBy[r.champion]?`<p class="small" style="margin-top:6px"><span class="tag red">Prime</span> ${esc(nm(r.elimBy[r.champion]))} a sorti le champion ${esc(nm(r.champion))}</p>`:'';
+  modal(`<div class="winner" data-results="1"><p class="mute small">Partie terminée · ${(r.ranking||[]).length} joueurs</p>
+   <div class="wface" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(ini(w))}</div>
+   <h1>${esc(nm(w))}</h1><p class="wsub">remporte la table${w===me?' — bien joué !':''}</p>${prime}
+   <div class="panel" style="margin-top:14px;text-align:left">${r.ranking.map((s,i)=>`<div class="transfer"><span class="rank">${medals[i]||i+1}</span>${av(s)}<b>${esc(nm(s))}</b><span class="amt">+${r.points[s]||0}</span></div>`).join('')}</div>
+   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn ghost" data-close>Retour au lobby</button><button class="btn red" data-act="rematch">Rejouer</button></div>
+   <p class="small mute" style="margin-top:8px">Rejouer relance une partie avec les mêmes joueurs.</p></div>`);
+  for(let i=0;i<16;i++)setTimeout(()=>fly(pick(['🏆','🎉','💰','🔥','🃏']),i===0?nm(w):''),i*110);}
 async function fetchMine(){const t=T();if(!t||!t.hand||!me){myCards=null;return;}if(myCardsHand===t.handNo&&myCards)return;
   if(!(t.hand.players||[]).includes(me)){myCards=null;myCardsHand=t.handNo;return;}
   const {data}=await sb.from('hole_cards').select('hand_no,cards').eq('slot',me).maybeSingle();
@@ -445,6 +453,8 @@ const actions={
   sit:()=>croupier('sit'),
   stand:()=>croupier('stand'),
   startgame:async t=>{t.disabled=true;await croupier('start');t.disabled=false;},
+  rematch:async t=>{t.disabled=true;t.textContent='Gégé mélange…';const ok=await croupier('rematch');if(ok){closeModal();location.hash='enligne';}else{t.disabled=false;t.textContent='Rejouer';}},
+  showlast:()=>{const t=T();if(t)showResults(t);},
   abort:t=>{if(t.dataset.sure){croupier('abort');}else{t.dataset.sure=1;t.textContent='Sûr ? La partie sera perdue';}},
   leave:async t=>{if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Sûr ? Re-clique pour déconnecter cet appareil';return;}await sb.rpc('leave_player');location.reload();},
   editme:()=>{const p=P(me);modal(`<h2>Mon profil</h2><label for="e-ps">Pseudo</label><input id="e-ps" maxlength="22" value="${esc(p.pseudo||'')}"><label for="e-ph">Nouvelle photo</label><input id="e-ph" type="file" accept="image/*"><div class="row" style="margin-top:16px"><button class="btn" id="e-save">Enregistrer</button></div>`);
@@ -577,7 +587,8 @@ gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le videur vérifie la liste�
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)loadAll().catch(()=>{});});
 })();
 function onTable(was){render();if(!me)return;fetchMine();const t=T();
-  if(t&&t.status==='finished'&&was&&was.status==='playing'&&(t.seats||[]).includes(me))setTimeout(()=>showResults(t),600);
+  if(t&&t.status==='finished'&&was&&was.status==='playing'&&view==='enligne')setTimeout(()=>showResults(t),900);
+  if(t&&t.status==='playing'&&was&&was.status!=='playing'&&document.querySelector('#sheet [data-results]'))closeModal();
   if(t&&t.gege&&(!was||!was.gege||was.gege.at!==t.gege.at))gegeSays(t.gege.line);}
 function gegeSays(line){const b=document.getElementById('gegeBubble');if(!b)return;b.textContent=line.replace(/\b[a-z0-9-]{2,}\b/g,m=>S.players[m]?nm(m):m);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}
 /* Gégé n'a pas d'horloge : les pages ouvertes le réveillent quand il faut */

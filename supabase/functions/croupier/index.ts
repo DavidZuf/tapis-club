@@ -154,6 +154,19 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
     t.seats = t.seats.filter((s: string) => s !== me);
     return { t };
   }
+  if (op === "rematch") {
+    if (!cur) return { error: "Pas de partie" };
+    if (cur.status === "playing") return {};
+    if (cur.status === "finished") {
+      const seats = (cur.seats || []).filter((s: string) => players[s]);
+      if (!seats.includes(me)) seats.push(me);
+      const lobby = { status: "lobby", seats, startStack: 1000, every: 10 };
+      const r = await handle(lobby, me, { op: "start" }, players);
+      if (r.t) say(r.t, pick(["Revanche ! Les mêmes, on recommence.", "On remet ça. Le perdant paie sa tournée.", `Revanche demandée par ${me}. Courage.`]));
+      return r;
+    }
+    return handle(cur, me, { op: "start" }, players);
+  }
   if (op === "start") {
     if (!cur || cur.status !== "lobby") return { error: "Personne n'est assis" };
     if (!cur.seats.includes(me)) return { error: "Assieds-toi d'abord" };
