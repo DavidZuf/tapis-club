@@ -504,7 +504,7 @@ async function fetchMine(){const t=T();if(!t||!t.hand||!me){myCards=null;return;
   const {data}=await sb.from('hole_cards').select('hand_no,cards').eq('slot',me).maybeSingle();
   if(data&&data.hand_no===t.handNo){myCards=data.cards;myCardsHand=t.handNo;render();}else if(myCardsHand!==t.handNo){myCards=null;}}
 /* ================= BOUFFE (commande groupée, chacun paie sa part) ================= */
-const JAP={name:'Japonais',note:'Servis avec soupe et salade (+ riz pour N3, N4 et les compositions)',
+const JAP={name:'FSS',note:'Servis avec soupe et salade (+ riz pour N3, N4 et les compositions)',
   menus:[{id:'N1',price:14.5,desc:'8 california saumon avocat, 8 california « Royal »'},{id:'N2',price:12.9,desc:'8 california saumon avocat, 8 maki printemps'},
     {id:'N3',price:14.9,desc:'8 california saumon avocat, 6 sashimi saumon, 4 nêms poulet'},{id:'N4',price:14.9,desc:'4 california saumon avocat, 3 sashimi saumon, 2 sushi saumon, 4 nêms poulet'}],
   compo:[{id:'MC2',n:2,price:11.8},{id:'MC3',n:3,price:14.8},{id:'MC4',n:4,price:17.8},{id:'MC5',n:5,price:20.8}],
