@@ -174,7 +174,7 @@ document.addEventListener('pointermove',e=>{const box=e.target.closest&&e.target
   if(box){const r=box.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
     champ.x=x.toFixed(1)+'%';champ.y=y.toFixed(1)+'%';champ.px=((x-50)/50).toFixed(3);champ.py=((y-50)/50).toFixed(3);
     box.style.setProperty('--px',champ.px);box.style.setProperty('--py',champ.py);if(!champ.rich){box.style.setProperty('--mx',champ.x);box.style.setProperty('--my',champ.y);}
-    if(!champ.over){champ.over=true;clearTimeout(champ.tm);champ.tm=setTimeout(()=>{if(!champ.over)return;champ.rich=true;const b=document.getElementById('champbox');if(b)b.classList.add('rich');},3000);}}
+    if(!champ.over){champ.over=true;clearTimeout(champ.tm);champ.tm=setTimeout(()=>{if(!champ.over)return;champ.rich=true;const b=document.getElementById('champbox');if(b)b.classList.add('rich');},60);}}
   else if(champ.over){champ.over=false;champ.rich=false;clearTimeout(champ.tm);const b=document.getElementById('champbox');if(b)b.classList.remove('rich');}},{passive:true});
 document.addEventListener('pointerleave',()=>{champ.over=false;champ.rich=false;clearTimeout(champ.tm);const b=document.getElementById('champbox');if(b)b.classList.remove('rich');});
 let chartRO;
