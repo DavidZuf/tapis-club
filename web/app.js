@@ -219,7 +219,8 @@ function rAccueil(el){
   if(!season)season=seasons()[0];
   const b=belt(),ct=cashTable(),pt=pointsTable(),B=badges();
   const nextP=S.planning&&S.planning.chosen?S.planning.chosen:null;
-  el.innerHTML=`
+  const unr=unreadMsgs();const unrB=unr.length?`<a class="unreadbar" href="#chat">${av(unr[unr.length-1].by)}<div><b>${unr.length>1?unr.length+' messages non lus dans le chat':'1 message non lu dans le chat'}</b><span>${esc(nm(unr[unr.length-1].by))} : ${esc(String(unr[unr.length-1].text).slice(0,100))}</span></div><em>Lire</em></a>`:'';
+  el.innerHTML=unrB+`
   <div class="hero champbox" id="champbox"><div class="moneybg" aria-hidden="true"><i></i></div><div class="sheen" aria-hidden="true"></div>
     <div class="belt">${beltSVG()}${b.holder?`<span class="face" style="${photo(b.holder)?`background-image:url('${photo(b.holder)}')`:''}">${photo(b.holder)?'':esc(ini(b.holder))}</span>`:''}</div>
     <div class="holder">
@@ -628,12 +629,29 @@ function syncChatBar(){const bar=$('#chatBar');if(!bar)return;const t=T();const 
   bar.hidden=!show;bar.dataset.mode=view==='chat'?'chat':'table';document.body.classList.toggle('withbar',!!show);
   $('#chatIn').placeholder=view==='chat'?'Écris au club…':'Dis un truc à la table…';
   const q=$('#quickSay');q.hidden=view==='chat';if(view!=='chat'&&!q.childElementCount)q.innerHTML=QUICK.map(x=>`<button type="button" data-quick="${esc(x)}">${esc(x)}</button>`).join('');}
-function chatDot(){const d=$('#chatDot');if(!d)return;let seen=0;try{seen=+localStorage.getItem('tapis.chatSeen')||0;}catch(e){}
-  if(view==='chat'){const last=chatMsgs().slice(-1)[0];if(last){try{localStorage.setItem('tapis.chatSeen',String(last.at));}catch(e){}}d.hidden=true;return;}
-  d.hidden=!chatMsgs().some(m=>(m.at||0)>seen&&m.by!==me);}
+function chatSeen(){try{return +localStorage.getItem('tapis.chatSeen')||0;}catch(e){return 0;}}
+function unreadMsgs(){if(view==='chat')return [];const seen=chatSeen();return chatMsgs().filter(m=>(m.at||0)>seen&&m.by!==me);}
+function chatDot(){const d=$('#chatDot');
+  if(view==='chat'){const last=chatMsgs().slice(-1)[0];if(last&&(last.at||0)>chatSeen()){try{localStorage.setItem('tapis.chatSeen',String(last.at));}catch(e){}}hideMsgPop();}
+  const n=unreadMsgs().length;if(d){d.hidden=!n;d.textContent=n>9?'9+':n?String(n):'';}
+  document.title=(n?'('+n+') ':'')+'Tapis Club';}
+/* nouveaux messages : bannière + petit son + notification si l'onglet est en fond */
+let chatKnown=null,popT;
+function chatPing(){const a=ac();if(!a)return;const t=a.currentTime;[[660,0],[990,.12]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.12,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.35);o.connect(g).connect(a.destination);o.start(t+d);o.stop(t+d+.4);});}
+function hideMsgPop(){const p=$('#msgPop');if(p)p.classList.remove('on');}
+function showMsgPop(html,sticky){let p=$('#msgPop');if(!p){p=document.createElement('a');p.id='msgPop';p.className='msgpop';p.href='#chat';p.setAttribute('role','status');p.addEventListener('click',()=>hideMsgPop());document.body.appendChild(p);}
+  p.innerHTML=html+'<span class="go">Lire</span>';p.classList.remove('on');void p.offsetWidth;p.classList.add('on');clearTimeout(popT);if(!sticky)popT=setTimeout(hideMsgPop,9000);}
+function onChatSnap(){const ms=chatMsgs();
+  if(chatKnown===null){chatKnown=new Set(ms.map(m=>m.id));const u=unreadMsgs();
+    if(me&&u.length&&view!=='chat'){const l=u[u.length-1];showMsgPop(`${av(l.by)}<div><b>${u.length>1?u.length+' messages non lus':'Nouveau message'}</b><span>${esc(nm(l.by))} : ${esc(String(l.text).slice(0,90))}</span></div>`,true);}
+    return;}
+  const fresh=ms.filter(m=>!chatKnown.has(m.id));fresh.forEach(m=>chatKnown.add(m.id));
+  const others=fresh.filter(m=>m.by!==me);if(!others.length||!me)return;const l=others[others.length-1];
+  if(view!=='chat'){showMsgPop(`${av(l.by)}<div><b>${esc(nm(l.by))}</b><span>${esc(String(l.text).slice(0,120))}</span></div>`);chatPing();}
+  if(document.hidden&&window.Notification&&Notification.permission==='granted'){try{const n=new Notification('Tapis Club · '+nm(l.by),{body:String(l.text).slice(0,140),icon:'/icon-192.png',tag:'tapis-chat'});n.onclick=()=>{window.focus();location.hash='chat';n.close();};}catch(e){}}}
 const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dday=t=>{const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Aujourd’hui':d.toDateString()===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
-function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<h1>Le chat du club</h1><div class="chatlist" id="chatList"></div>`;
+function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Le chat du club</h1>${window.Notification&&Notification.permission==='default'?'<button class="btn ghost sm" data-act="notifon">Me prévenir des messages</button>':''}</div><div class="chatlist" id="chatList"></div>`;
   const list=$('#chatList');const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.dataset.init;
   const ms=chatMsgs();let lastDay='';
   list.innerHTML=ms.length?ms.map(m=>{const day=dday(m.at||0);const sep=day!==lastDay?`<div class="daysep">${esc(day)}</div>`:'';lastDay=day;const mine=m.by===me;
@@ -701,6 +719,7 @@ $('#meBtn').onclick=()=>me&&openProfile(me);
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copié');}catch(e){modal('<h2>À copier</h2><textarea style="width:100%;min-height:200px">'+esc(t)+'</textarea>');}}
 const actions={
+  notifon:async t=>{try{const r=await Notification.requestPermission();if(r==='granted'){toast('Tu seras prévenu quand le site est ouvert en fond');t.remove();new Notification('Tapis Club',{body:'C\u2019est bon, je te préviens des messages.',icon:'/icon-192.png'});}else toast('Notifications refusées');}catch(e){toast('Pas dispo sur ce navigateur');}},
   qrlive:showQR,
   copylive:()=>copyText(location.origin+'/#live'),
   mic:toggleMic,
@@ -833,7 +852,7 @@ async function loadAll(){const {data,error}=await sb.from('docs').select('path,d
 /* ================= démarrage ================= */
 gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute">Le videur vérifie la liste…</p>`);
 (async()=>{
-  if(new URLSearchParams(location.search).has('demo')){window.__tapis={S,render,store,setMe:v=>{me=v;}};me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
+  if(new URLSearchParams(location.search).has('demo')){window.__tapis={S,render,store,onChatSnap,setMe:v=>{me=v;}};me='toi';S.players={toi:{name:'Toi',pseudo:'Toi'}};$('#gate').hidden=true;$('#app').hidden=false;location.hash='enligne';route();setTimeout(startPractice,50);return;}
   if(!SUPABASE_URL||/XXXX/.test(SUPABASE_URL)){gate(`${BOUNCER}<h1>Tapis Club</h1><p class="mute">Le club n’est pas encore branché à sa base (config.js).</p>`);return;}
   sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   let {data:{session}}=await sb.auth.getSession();
@@ -851,7 +870,7 @@ gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute
   db.collection('nights').onSnapshot(s=>{S.nights=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();});
   db.collection('memories').onSnapshot(s=>{S.memories=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();});
   db.collection('onlineResults').onSnapshot(s=>{S.results=s.docs.map(d=>d.data());render();});
-  db.collection('chat').onSnapshot(()=>render());
+  db.collection('chat').onSnapshot(()=>{render();onChatSnap();});
   db.doc('planning/next').onSnapshot(s=>{S.planning=s.exists?s.data():null;render();});
   db.doc('food/next').onSnapshot(()=>{if(view==='planning'||view==='live')render();});
   db.doc('live/night').onSnapshot(s=>{S.live=s.exists?s.data():null;render();});
