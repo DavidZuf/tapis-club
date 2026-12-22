@@ -105,7 +105,7 @@ function doRender(){setBg(BG[view]);renderRdv();
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   const mb=$('#meBtn');if(me){const u=photo(me);mb.style.backgroundImage=u?`url('${u}')`:'';mb.textContent=u?'':ini(me);}
-  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning,chat:rChat,live:rLive})[view](el);syncChatBar();chatDot();
+  ({accueil:rAccueil,soiree:rSoiree,enligne:rOnline,souvenirs:rSouvenirs,planning:rPlanning,chat:rChat,live:rLive})[view](el);syncChatBar();chatDot();document.body.classList.toggle('pkplay',view==='enligne'&&!!(tableInst||practiceInst));
 }
 const BG={live:'billard-nuit',accueil:'budweiser',soiree:'billard-nuit',enligne:'champagne',souvenirs:'miami',planning:'citrons',chat:'palmiers'};
 const GATE_BG='accueil-billard';
@@ -220,7 +220,8 @@ function rAccueil(el){
   const b=belt(),ct=cashTable(),pt=pointsTable(),B=badges();
   const nextP=S.planning&&S.planning.chosen?S.planning.chosen:null;
   const unr=unreadMsgs();const unrB=unr.length?`<a class="unreadbar" href="#chat">${av(unr[unr.length-1].by)}<div><b>${unr.length>1?unr.length+' messages non lus dans le chat':'1 message non lu dans le chat'}</b><span>${esc(nm(unr[unr.length-1].by))} : ${esc(String(unr[unr.length-1].text).slice(0,100))}</span></div><em>Lire</em></a>`:'';
-  el.innerHTML=unrB+`
+  const tg=T();const gameB=tg&&tg.status==='playing'&&me?`<a class="unreadbar gamebar" href="#enligne"><span class="gdot"></span><div><b>${(tg.seats||[]).includes(me)?'Ta partie en ligne continue':'Partie en ligne en cours'}</b><span>${(tg.seats||[]).length} joueurs · ${(tg.seats||[]).slice(0,4).map(nm).join(', ')}${(tg.seats||[]).length>4?'…':''}</span></div><em>${(tg.seats||[]).includes(me)?'Y retourner':'Rejoindre'}</em></a>`:'';
+  el.innerHTML=gameB+unrB+`
   <div class="hero champbox" id="champbox"><div class="moneybg" aria-hidden="true"><i></i></div><div class="sheen" aria-hidden="true"></div>
     <div class="belt">${beltSVG()}${b.holder?`<span class="face" style="${photo(b.holder)?`background-image:url('${photo(b.holder)}')`:''}">${photo(b.holder)?'':esc(ini(b.holder))}</span>`:''}</div>
     <div class="holder">
@@ -451,14 +452,15 @@ let tableInst=null,practiceInst=null;
 function tableOpts(){return{me,nameOf:nm,photoOf:photo,
   act:(a,extra)=>croupier('act',{action:a,amount:extra.amount,seq:extra.seq}),
   show:()=>croupier('show'),
+  onExit:()=>{if(practiceInst){stopPractice();render();}else location.hash='accueil';},
   join:()=>croupier('sit'),
   react:e=>{const id=rid();react(e,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e,from:me,id}});}catch(err){}},
   says:()=>lastSay,toast,
   onChat:()=>{document.body.classList.toggle('chatopen');syncChatBar();if(document.body.classList.contains('chatopen'))setTimeout(()=>$('#chatIn')&&$('#chatIn').focus(),50);}};}
-function stopPractice(){if(practiceInst){practiceInst.destroy();practiceInst=null;}}
+function stopPractice(){if(practiceInst){practiceInst.destroy();practiceInst=null;}document.body.classList.remove('pkplay');}
 function startPractice(){const el=$('#v-enligne');if(tableInst){tableInst.destroy();tableInst=null;}stopPractice();
   el.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="font-size:clamp(20px,4vw,28px)">Entraînement contre 3 bots</h2><button class="btn ghost sm" data-act="quitpractice">Quitter l\u2019entraînement</button></div><div id="practiceRoot"></div>`;
-  practiceInst=createPractice($('#practiceRoot'),Object.assign(tableOpts(),{onEnd:won=>{setTimeout(()=>{if(!practiceInst)return;toast(won?'Victoire ! Relance quand tu veux.':'Perdu. Une revanche ?');},1500);}}));}
+  practiceInst=createPractice($('#practiceRoot'),Object.assign(tableOpts(),{onEnd:won=>{setTimeout(()=>{if(!practiceInst)return;toast(won?'Victoire ! Relance quand tu veux.':'Perdu. Une revanche ?');},1500);}}));document.body.classList.add('pkplay');}
 function rOnline(el){
   const t=T();const b=belt();
   if(t&&t.status==='playing'&&practiceInst){stopPractice();toast('Une vraie partie commence !');}

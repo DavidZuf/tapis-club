@@ -14,7 +14,7 @@ const fmt = n => Math.round(n || 0).toLocaleString('fr-FR');
 /* ---------- réglages (son, animations, raccourcis) ---------- */
 const DEFAULT_KEYS = { fold: 'f', call: 'c', raise: 'r', allin: 'a', half: '1', threeq: '2', pot: '3' };
 export const settings = (() => {
-  let s = { sfx: true, ambience: false, music: false, anim: true, autoShow: false, keys: { ...DEFAULT_KEYS } };
+  let s = { sfx: true, ambience: false, music: false, anim: true, autoShow: false, fourColor: true, keys: { ...DEFAULT_KEYS } };
   try { const x = JSON.parse(localStorage.getItem('tapis.pk') || '{}'); s = { ...s, ...x, keys: { ...DEFAULT_KEYS, ...(x.keys || {}) } }; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !localStorage.getItem('tapis.pk')) s.anim = false;
   return s;
@@ -81,7 +81,7 @@ export function setMusic(on) {
 export function cardHTML(c, cls = '') {
   if (!c) return `<div class="pc empty ${cls}"></div>`;
   const r = c[0] === 'T' ? '10' : c[0], s = SUIT[c[1]], red = 'hd'.includes(c[1]) ? 'red' : '';
-  return `<div class="pc ${red} ${cls}" data-c="${esc(c)}"><span class="cr">${r}<i>${s}</i></span><span class="cs">${s}</span></div>`;
+  return `<div class="pc ${red} s-${c[1]} ${r === '10' ? 'ten' : ''} ${cls}" data-c="${esc(c)}"><span class="cr">${r}</span><i class="ci">${s}</i><span class="cs">${s}</span></div>`;
 }
 const backHTML = (cls = '') => `<div class="pc back ${cls}"></div>`;
 function chipsHTML(n) {
@@ -97,6 +97,7 @@ export function createTable(root, opts) {
   let T = null, mine = null, prev = null, sig = '', pre = null, ringKey = '', ringTimer = null, preTimer = null, raiseTo = 0, destroyed = false, autoShown = -1;
   root.innerHTML = `<div class="pk">
     <div class="pk-bar">
+      <button class="pk-tool pk-exit" data-pk="exit" title="${opts.practice ? 'Quitter l’entraînement' : 'Retour'}" aria-label="${opts.practice ? 'Quitter l’entraînement' : 'Retour au site'}"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="pk-phases" id="pkPhases">${PHASES.map(([k, l]) => `<span data-ph="${k}">${l}</span>`).join('')}</div>
       <div class="pk-info" id="pkInfo"></div>
       <div class="pk-tools">
@@ -131,8 +132,28 @@ export function createTable(root, opts) {
 
   /* ---- géométrie : moi en bas, les autres autour de l'ovale ---- */
   const portrait = () => tableEl.clientWidth < tableEl.clientHeight;
+  // Téléphone (table en hauteur) : places fixes en U autour du board, pour qu'aucun siège ne le cache.
+  const PORTRAIT_SLOTS = (() => {
+    const LL = [13, 77], UL = [13, 26], UR = [87, 26], LR = [87, 77], T = x => [x, 9];
+    return { 1: [T(50)], 2: [UL, UR], 3: [UL, T(50), UR], 4: [LL, UL, UR, LR], 5: [LL, UL, T(50), UR, LR],
+      6: [LL, UL, T(30), T(70), UR, LR], 7: [LL, UL, T(25), T(50), T(75), UR, LR], 8: [[30, 89], LL, UL, T(25), T(50), T(75), UR, LR] };
+  })();
   function spots(n, myIdx) {
-    const P = portrait(), rx = P ? 41 : 45, ry = P ? 44 : 39, out = [];
+    const P = portrait(), out = [];
+    if (P && n >= 2 && n <= 9) {
+      const slots = PORTRAIT_SLOTS[n - 1];
+      for (let i = 0; i < n; i++) {
+        const k = (i - myIdx + n) % n;
+        if (k === 0) { out.push({ x: 50, y: 91, bx: 50, by: 76, dx: 60, dy: 78 }); continue; }
+        const [x, y] = slots[k - 1];
+        let bx, by;
+        if (y < 20) { bx = x; by = y + 17; } else if (x < 50) { bx = x + 21; by = y + 5; } else { bx = x - 21; by = y + 5; }
+        if (y > 85) { bx = x; by = y - 15; }
+        out.push({ x, y, bx, by, dx: bx + (x < 50 ? 9 : -9), dy: by + (y < 20 ? 0 : 6) });
+      }
+      return out;
+    }
+    const rx = 45, ry = 39;
     for (let i = 0; i < n; i++) {
       const k = (i - myIdx + n) % n, a = Math.PI / 2 + k * 2 * Math.PI / n;
       const x = 50 + rx * Math.cos(a), y = 50 + ry * Math.sin(a);
@@ -474,6 +495,7 @@ export function createTable(root, opts) {
     if (a === 'precancel') { pre = null; renderActions(T, T.hand); return; }
     if (a === 'fold' || a === 'call') { const c = ctx(T, T.hand); b.disabled = true; send(a === 'call' && c.toCall === 0 ? 'check' : a).finally(() => { b.disabled = false; }); return; }
     if (a === 'raise') { b.disabled = true; send(raiseTo >= ctx(T, T.hand).maxTo ? 'allin' : 'raise', { amount: raiseTo }).finally(() => { b.disabled = false; }); return; }
+    if (a === 'exit') { opts.onExit && opts.onExit(); return; }
     if (a === 'show') { b.disabled = true; opts.show && opts.show(); return; }
     if (a === 'join') { b.disabled = true; b.textContent = 'Gégé t’installe…'; Promise.resolve(opts.join && opts.join()).then(ok => { if (ok === false) { b.disabled = false; b.textContent = 'Rejoindre la partie'; } }); return; }
     if (a === 'history') return openHistory();
@@ -548,17 +570,19 @@ export function createTable(root, opts) {
         <label class="sw"><input type="checkbox" data-set="ambience" ${settings.ambience ? 'checked' : ''}><span>Ambiance feutrée du club</span></label>
         <label class="sw"><input type="checkbox" data-set="music" ${settings.music ? 'checked' : ''}><span>Musique rétro (Miami 85)</span></label>
         <label class="sw"><input type="checkbox" data-set="anim" ${settings.anim ? 'checked' : ''}><span>Animations</span></label>
+        <label class="sw"><input type="checkbox" data-set="fourColor" ${settings.fourColor ? 'checked' : ''}><span>Couleurs bien distinctes (♥ rouge, ♦ bleu, ♣ vert, ♠ noir)</span></label>
         <label class="sw"><input type="checkbox" data-set="autoShow" ${settings.autoShow ? 'checked' : ''}><span>Montrer automatiquement mes cartes quand je gagne sans abattage</span></label>
       </div>
       <h3 style="margin-top:18px">Raccourcis clavier</h3>
       <div class="keys">${keyRow('fold', 'Fold')}${keyRow('call', 'Check / Suivre')}${keyRow('raise', 'Miser / Relancer')}${keyRow('allin', 'Tapis')}${keyRow('half', '½ Pot')}${keyRow('threeq', '¾ Pot')}${keyRow('pot', 'Pot')}</div>
       <button class="btn ghost sm" data-resetkeys style="margin-top:10px">Raccourcis par défaut</button>`);
     const m = document.getElementById('pkModal');
-    m.querySelectorAll('[data-set]').forEach(i => i.onchange = () => { settings[i.dataset.set] = i.checked; saveSettings(); soundBtn(); if (i.dataset.set === 'ambience') setAmbience(i.checked); if (i.dataset.set === 'music') setMusic(i.checked); });
+    m.querySelectorAll('[data-set]').forEach(i => i.onchange = () => { settings[i.dataset.set] = i.checked; saveSettings(); soundBtn(); if (i.dataset.set === 'fourColor') document.body.classList.toggle('pk4c', i.checked); if (i.dataset.set === 'ambience') setAmbience(i.checked); if (i.dataset.set === 'music') setMusic(i.checked); });
     m.querySelectorAll('[data-key]').forEach(i => i.oninput = () => { const v = i.value.toLowerCase().slice(-1); if (v) { settings.keys[i.dataset.key] = v; i.value = v; saveSettings(); renderActions(T, T.hand || {}); } });
     m.querySelector('[data-resetkeys]').onclick = () => { settings.keys = { ...DEFAULT_KEYS }; saveSettings(); openSettings(); };
   }
 
+  document.body.classList.toggle('pk4c', !!settings.fourColor);
   if (settings.ambience) setAmbience(true);
   if (settings.music) setMusic(true);
   return {
@@ -581,7 +605,7 @@ export function createPractice(root, opts) {
     me, practice: true,
     nameOf: s => names[s] || opts.nameOf(s), photoOf: s => names[s] ? '' : opts.photoOf(s),
     act: async (a, extra) => { const r = Poker.act(t, me, a, extra.amount); if (r.err) { opts.toast(r.err); return false; } t = r.t; step(); return true; },
-    react: opts.react, says: () => ({}), toast: opts.toast, onChat: () => opts.toast('Le chat est réservé aux vraies parties.'),
+    react: opts.react, says: () => ({}), toast: opts.toast, onExit: opts.onExit, onChat: () => opts.toast('Le chat est réservé aux vraies parties.'),
   });
   const say = line => { t.gege = { line, at: Date.now() }; t.log = (t.log || []).concat('Gégé : ' + line).slice(-14); };
   function deal() { deck = Poker.deck(); const r = Poker.newHand(t, deck); t = r.t; hole = r.hole; if (Math.random() < .3) say(['Cartes mélangées. Concentre-toi.', 'Nouvelle main. Les bots ne bluffent jamais. Ou presque.', 'Allez, on se réveille.'][Math.floor(Math.random() * 3)]); }

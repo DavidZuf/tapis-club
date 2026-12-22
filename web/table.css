@@ -264,3 +264,95 @@ kbd{position:absolute;top:5px;right:7px;font-family:Rubik,sans-serif;font-size:1
 .sh-board{display:flex;gap:clamp(4px,.8cqw,8px);padding-top:clamp(6px,1cqw,12px);border-top:1px solid rgba(217,178,90,.3)}
 .sh-board .pc.md{--w:clamp(34px,5.2cqw,62px)}
 @media(max-width:640px){.pk-show{width:94%}.pc.show{--w:clamp(44px,14cqw,70px)}.sh-board .pc.md{--w:clamp(28px,9cqw,44px)}}
+
+/* ===================== CARTES V2 : plus lisibles ===================== */
+.pc{background:linear-gradient(165deg,#ffffff,#fbf7ee 55%,#f1e8d4);border-radius:calc(var(--w)*.12);box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.12),inset 0 0 0 calc(var(--w)*.035) #fff;font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+.pc .cr{left:8%;top:3%;font-family:Rubik,system-ui,sans-serif;font-weight:800;font-size:calc(var(--w)*.46);line-height:1;letter-spacing:-.03em}
+.pc.ten .cr{font-size:calc(var(--w)*.38);letter-spacing:-.09em;left:5%}
+.pc .ci{position:absolute;left:9%;top:calc(var(--w)*.5);font-style:normal;font-size:calc(var(--w)*.3);line-height:1;font-family:"Segoe UI Symbol","Apple Symbols",serif}
+.pc .cs{right:6%;bottom:2%;font-size:calc(var(--w)*.66);font-family:"Segoe UI Symbol","Apple Symbols",serif}
+.pc .cr i{display:none}
+body.pk4c .pc.s-h{color:#d0122c}body.pk4c .pc.s-d{color:#1660d6}body.pk4c .pc.s-c{color:#14843f}body.pk4c .pc.s-s{color:#121212}
+.pc.back{background:
+  radial-gradient(circle at 50% 50%,rgba(242,193,78,.9) 0 9%,transparent 9.5%),
+  repeating-linear-gradient(45deg,transparent 0 5px,rgba(242,193,78,.22) 5px 6px),
+  repeating-linear-gradient(-45deg,transparent 0 5px,rgba(242,193,78,.22) 5px 6px),
+  linear-gradient(160deg,#8a1a26,#560c16);
+  border:2px solid #f3e3b5;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 0 0 3px #6b111c,inset 0 0 0 4px rgba(242,193,78,.85)}
+.pc.back::after{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:1.5px solid rgba(243,227,181,.9);background:#560c16}
+.pc.empty{background:rgba(255,255,255,.06);border:1.5px dashed rgba(217,178,90,.3)}
+
+/* ===================== TÉLÉPHONE : la partie prend tout l'écran ===================== */
+.pk-exit{display:none}
+@media (max-width:760px){
+  body.pkplay .top,body.pkplay #nav,body.pkplay #chatDot{display:none!important}
+  body.pkplay main{padding:0!important;margin:0!important}
+  body.pkplay #v-enligne>.row{display:none}
+  body.pkplay .pk{position:fixed;inset:0;z-index:30;margin:0;display:flex;flex-direction:column;
+    padding:calc(6px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+    background:radial-gradient(120% 70% at 50% 35%,#0f3a2b,#061810 70%)}
+  body.pkplay .pk-bar{flex:none;flex-wrap:nowrap;gap:6px;margin:0 0 4px;min-height:44px}
+  body.pkplay .pk-exit{display:grid}
+  body.pkplay .pk-phases{display:none}
+  body.pkplay .pk-info{order:0;width:auto;flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.pkplay .pk-tools{margin-left:0;gap:4px;flex:none}
+  body.pkplay .pk-tool{width:40px;height:40px}
+  body.pkplay .pk-tool[data-pk="replay"]{display:none}
+  body.pkplay .pk-stage{flex:1;min-height:0;padding:0;display:flex}
+  body.pkplay .pk-table{width:100%;height:calc(100% - 30px);margin-top:30px;aspect-ratio:auto;max-height:none}
+  body.pkplay .pk-rail{inset:7% 9% 6%}
+  body.pkplay .pk-gege{top:96%;left:50%;max-width:50%}
+  body.pkplay .pk-gege .gegesvg{width:30px}
+  body.pkplay .pk-logo{display:none}
+  body.pkplay .pk-board{top:52%}
+  body.pkplay .pk-pots{top:64%}
+  body.pkplay .slide input[type=number]{min-height:40px}
+  body.pkplay .pk-sizing .slide{align-items:center}
+  body.pkplay .pk-banner{top:70%;z-index:9}
+  body.pkplay .pc{--w:min(15cqw,68px)}
+  body.pkplay .pc.sm{--w:min(7.5cqw,34px)}
+  body.pkplay .pk-hole{height:calc(min(7.5cqw,34px)*1.4)}
+  body.pkplay .pk-seat{width:min(23cqw,100px)}
+  body.pkplay .pk-av{width:min(14cqw,60px)}
+  body.pkplay .pk-plate b{font-size:12px;max-width:96px}
+  body.pkplay .pk-plate .stk{font-size:15px}
+  body.pkplay .pk-seat.me{opacity:0;pointer-events:none}
+  /* bas d'écran : mes cartes + mes boutons */
+  body.pkplay .pk-dock{flex:none;display:flex;flex-direction:column;gap:6px;margin:4px 0 0}
+  body.pkplay .pk-act:has(.pk-turn){position:static}
+  body.pkplay .pk:has(.pk-turn){padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  body.pkplay .mini-hero{display:none}
+  body.pkplay .pk-hero{min-height:0}
+  body.pkplay .pk-myhand{padding:6px 12px;gap:8px;border-radius:16px;width:100%;justify-content:flex-start}
+  body.pkplay .pk-myhand .pc.lg{--w:72px}
+  body.pkplay .hn b{font-size:20px}
+  body.pkplay .pk-turn,body.pkplay .pk-pre,body.pkplay .pk-wait{padding:8px;border-radius:16px}
+  body.pkplay .pkb{min-height:54px;font-size:15px}
+  body.pkplay .pk-sizing{margin-top:6px;gap:6px}
+  body.pkplay .presets button{min-height:38px}
+  body.pkplay .pk-foot{display:none}
+  body.pkplay .pk-show{width:96%}
+  body.pkplay .pc.show{--w:min(17cqw,76px)}
+  body.pkplay .sh-board .pc.md{--w:min(12cqw,52px)}
+  body.pkplay .pk-myhand .hn small{display:none}
+  body.pkplay .msgpop{top:calc(56px + env(safe-area-inset-top))}
+}
+/* rejoindre la partie */
+.pk-join{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:rgba(7,22,16,.85);border:2px solid var(--gold);border-radius:18px;padding:12px 14px;width:100%}
+.pk-join span{font-size:13px;color:var(--mute)}
+.pk-join.seated{border-style:dashed;flex-direction:row;justify-content:center;gap:10px}
+.pk-join.seated b{color:var(--gold)}
+.pk-joinbtn{min-height:54px;padding:0 28px;font-size:16px;animation:joinpulse 1.8s ease-in-out infinite}
+@keyframes joinpulse{50%{box-shadow:0 0 0 8px rgba(242,193,78,0)}0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,.55)}}
+@media(prefers-reduced-motion:reduce){.pk-joinbtn{animation:none}}
+@media (max-width:760px) and (max-height:780px){
+  body.pkplay .pk-myhand .pc.lg{--w:56px}
+  body.pkplay .pk-myhand{padding:4px 10px}
+  body.pkplay .hn b{font-size:18px}
+  body.pkplay .pkb{min-height:48px}
+  body.pkplay .presets button{min-height:34px}
+}
+@media (max-width:760px){
+  body.pkplay .chatbar{z-index:40;bottom:calc(8px + env(safe-area-inset-bottom))}
+  body.pkplay.chatopen .pk-dock{visibility:hidden}
+}
