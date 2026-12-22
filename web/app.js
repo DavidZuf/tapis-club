@@ -451,6 +451,7 @@ let tableInst=null,practiceInst=null;
 function tableOpts(){return{me,nameOf:nm,photoOf:photo,
   act:(a,extra)=>croupier('act',{action:a,amount:extra.amount,seq:extra.seq}),
   show:()=>croupier('show'),
+  join:()=>croupier('sit'),
   react:e=>{const id=rid();react(e,me,id);try{fxChan&&fxChan.send({type:'broadcast',event:'react',payload:{e,from:me,id}});}catch(err){}},
   says:()=>lastSay,toast,
   onChat:()=>{document.body.classList.toggle('chatopen');syncChatBar();if(document.body.classList.contains('chatopen'))setTimeout(()=>$('#chatIn')&&$('#chatIn').focus(),50);}};}
@@ -474,7 +475,7 @@ function rOnline(el){
     ${last?`<div class="panel lastwin" style="margin-top:16px;border-color:var(--gold)"><div class="who">${av(last.winner,'lg')}<div style="flex:1"><span class="mute small">Dernière partie</span><h2>${esc(nm(last.winner))} remporte la partie</h2></div></div><div class="row" style="margin-top:12px"><button class="btn red" data-act="rematch">Rejouer avec les mêmes</button><button class="btn ghost sm" data-act="showlast">Voir le podium</button></div></div>`:''}
     <div class="grid2" style="margin-top:16px;align-items:start">
      <div class="panel"><h3>Autour de la table (${seats.length}/9)</h3><div class="plist" style="margin-top:12px">${seats.map(s=>`<div class="prow"><span class="who">${av(s)}<b>${esc(nm(s))}</b>${s===b.holder?' <span class="tag gold">Champion · prime +5</span>':''}${s===topVote(tally)?' <span class="tag red">Challenger</span>':''}</span></div>`).join('')||'<p class="mute">Personne n’est assis.</p>'}</div>
-      <div class="row" style="margin-top:14px">${seats.includes(me)?'<button class="btn ghost" data-act="stand">Me lever</button>':'<button class="btn" data-act="sit">M’asseoir</button>'}<button class="btn red" data-act="startgame" ${seats.length<2||!seats.includes(me)?'disabled':''}>Distribuer</button></div>
+      <div class="row" style="margin-top:14px">${seats.includes(me)?'<button class="btn ghost" data-act="stand">Me lever</button>':'<button class="btn" data-act="sit">Rejoindre la table</button>'}<button class="btn red" data-act="startgame" ${seats.length<2||!seats.includes(me)?'disabled':''}>Distribuer</button></div>
       <p class="small mute" style="margin-top:10px">Gégé distribue. Personne ne voit le paquet.</p><button class="btn ghost sm" data-act="practice" style="margin-top:10px">S\u2019entraîner contre 3 bots</button></div>
      <div class="panel"><h3>Votez pour le challenger</h3><p class="small mute">+5 pokints s’il sort ${b.holder?esc(nm(b.holder)):'le champion'}.</p>
       <div class="vote" style="margin-top:10px">${slots().filter(s=>s!==b.holder).map(s=>`<button class="${v[me]===s?'on':''}" data-vote="${esc(s)}">${av(s)}<span style="flex:1"><b>${esc(nm(s))}</b><div class="bar" style="width:${(tally[s]||0)/mx*100}%"></div></span><span class="num">${tally[s]||0}</span></button>`).join('')}</div></div>

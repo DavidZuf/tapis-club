@@ -267,7 +267,7 @@ export function createTable(root, opts) {
       se.querySelector('.stk').textContent = out ? 'Éliminé' : fmt(t.stacks[s]);
       // statut
       const st = se.querySelector('.pk-status'); const last = (h.last || {})[s];
-      const label = out ? '' : h.result && winners.includes(s) ? 'Gagne ' + fmt(h.result.winners.find(w => w.p === s).a) : last ? STATUS_FR[last] || last : '';
+      const label = out ? '' : h.players && !inH ? 'Prochaine main' : h.result && winners.includes(s) ? 'Gagne ' + fmt(h.result.winners.find(w => w.p === s).a) : last ? STATUS_FR[last] || last : '';
       st.hidden = !label; st.textContent = label; st.className = 'pk-status ' + (last ? 'st-' + last.toLowerCase().replace(/[^a-z]/g, '') : '') + (h.result && winners.includes(s) ? ' st-win' : '');
       // badges : champion / challenger / time bank
       const bd = se.querySelector('.badge');
@@ -318,8 +318,11 @@ export function createTable(root, opts) {
   }
   function renderHero(t, h) {
     const el = $('#pkHero'); const inH = (h.players || []).includes(me);
-    if (!t.seats.includes(me)) { el.innerHTML = `<div class="spect"><b>Spectateur</b> · tu mates, les cartes restent cachées.</div>`; return; }
-    if (!inH || !mine) { el.innerHTML = (t.stacks[me] || 0) <= 0 ? '<div class="spect">Éliminé. Reste pour chambrer.</div>' : ''; return; }
+    if (!t.seats.includes(me)) {
+      el.innerHTML = opts.practice ? '' : t.seats.length >= 9 ? `<div class="spect"><b>Table pleine</b> · tu mates, les cartes restent cachées.</div>`
+        : `<div class="pk-join"><button class="btn pk-joinbtn" data-pk="join">Rejoindre la partie</button><span>Tu prends ton siège maintenant avec ${fmt(t.startStack || 1000)} jetons, et tu joues dès la main suivante.</span></div>`;
+      return; }
+    if (!inH || !mine) { el.innerHTML = (t.stacks[me] || 0) <= 0 ? '<div class="spect">Éliminé. Reste pour chambrer.</div>' : (h.players && !inH ? '<div class="pk-join seated"><b>Tu es assis.</b><span>Tu joues dès la prochaine main.</span></div>' : ''); return; }
     const folded = (h.folded || {})[me]; const board = h.board || [];
     const bc = board.length >= 3 ? Poker.bestCards(mine.concat(board)) : null;
     const handName = bc ? Poker.handName(bc.score) : (mine[0][0] === mine[1][0] ? 'Paire servie' : (mine[0][1] === mine[1][1] ? 'Assorties' : 'Main de départ'));
@@ -472,6 +475,7 @@ export function createTable(root, opts) {
     if (a === 'fold' || a === 'call') { const c = ctx(T, T.hand); b.disabled = true; send(a === 'call' && c.toCall === 0 ? 'check' : a).finally(() => { b.disabled = false; }); return; }
     if (a === 'raise') { b.disabled = true; send(raiseTo >= ctx(T, T.hand).maxTo ? 'allin' : 'raise', { amount: raiseTo }).finally(() => { b.disabled = false; }); return; }
     if (a === 'show') { b.disabled = true; opts.show && opts.show(); return; }
+    if (a === 'join') { b.disabled = true; b.textContent = 'Gégé t’installe…'; Promise.resolve(opts.join && opts.join()).then(ok => { if (ok === false) { b.disabled = false; b.textContent = 'Rejoindre la partie'; } }); return; }
     if (a === 'history') return openHistory();
     if (a === 'replay') return openReplay((T.history || []).slice(-1)[0]);
     if (a === 'settings') return openSettings();

@@ -148,7 +148,19 @@ async function handle(cur: any, me: string, body: any, players: Players): Promis
   const op = body?.op;
   const now = Date.now();
   if (op === "sit") {
-    if (cur && cur.status === "playing") return { error: "Une partie est en cours" };
+    if (cur && cur.status === "playing") {
+      // On peut prendre sa place pendant la partie : on joue à partir de la main suivante.
+      if (cur.seats.includes(me)) return {};
+      if (cur.seats.length >= 9) return { error: "Table pleine" };
+      const t = clone(cur);
+      t.seats.push(me);
+      t.stacks = Object.assign({}, t.stacks, { [me]: t.startStack || 1000 });
+      t.bank = Object.assign({}, t.bank, { [me]: BANK_MS });
+      t.joined = Object.assign({}, t.joined, { [me]: t.handNo || 0 });
+      const who = players[me]?.name || me;
+      say(t, pick([`${who} s'installe. Il joue à la prochaine main.`, `Place pour ${who}. Jetons sur la table, cartes à la prochaine.`, `${who} prend un siège. Ça va saigner.`]));
+      return { t };
+    }
     const t = cur && cur.status === "lobby" ? clone(cur) : { status: "lobby", seats: [], startStack: 1000, every: 10 };
     if (t.seats.includes(me)) return {};
     if (t.seats.length >= 9) return { error: "Table pleine" };
