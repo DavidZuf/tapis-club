@@ -309,7 +309,7 @@ function openProfile(s){
 }
 
 /* ---------- SOIRÉE / TABLE PHYSIQUE ---------- */
-const LEVELS=[[10,20],[15,30],[25,50],[50,100],[75,150],[100,200],[150,300],[200,400],[300,600],[400,800],[500,1000],[750,1500],[1000,2000],[1500,3000],[2000,4000]];
+const LEVELS=[[10,20],[20,40],[40,80],[50,100],[100,200],[200,400],[400,800],[500,1000]];
 let setup={players:[],buyIn:20,host:'',dur:20};
 function clockState(L){const t=L.timer||{};const dur=(L.dur||20)*60000;const el=(t.before||0)+(t.running?Date.now()-t.at:0);const lvl=Math.min(Math.floor(el/dur),LEVELS.length-1);return{lvl,rem:Math.max(0,dur-(el-lvl*dur)),running:!!t.running,el,dur};}
 async function saveLive(L){try{await db.doc('live/night').set(L);}catch(e){toast('Échec de l’enregistrement');}}
@@ -342,7 +342,7 @@ function rSoiree(el){
   tickClock();
 }
 let lastLvl=-1;
-function tickClock(){const L=S.live;const t=$('#ctime')||$('#ltime');if(!L||!t||(view!=='soiree'&&view!=='live'))return;const c=clockState(L);const m=Math.floor(c.rem/60000),s=Math.floor(c.rem%60000/1000);t.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');t.classList.toggle('warn',c.running&&c.rem<60000);
+function tickClock(){const L=S.live;const t=$('#ctime')||$('#ltime');if(!L||!t||(view!=='soiree'&&view!=='live'))return;const c=clockState(L);const last=c.lvl===LEVELS.length-1&&c.rem===0;const m=Math.floor(c.rem/60000),s=Math.floor(c.rem%60000/1000);t.textContent=last?'∞':String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');t.classList.toggle('warn',!last&&c.running&&c.rem<60000);
   if(lastLvl!==-1&&c.lvl!==lastLvl){beep(3);render();}lastLvl=c.lvl;}
 setInterval(tickClock,250);
 
