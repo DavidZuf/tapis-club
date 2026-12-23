@@ -221,7 +221,9 @@ function rAccueil(el){
   const nextP=S.planning&&S.planning.chosen?S.planning.chosen:null;
   const unr=unreadMsgs();const unrB=unr.length?`<a class="unreadbar" href="#chat">${av(unr[unr.length-1].by)}<div><b>${unr.length>1?unr.length+' messages non lus dans le chat':'1 message non lu dans le chat'}</b><span>${esc(nm(unr[unr.length-1].by))} : ${esc(String(unr[unr.length-1].text).slice(0,100))}</span></div><em>Lire</em></a>`:'';
   const tg=T();const gameB=tg&&tg.status==='playing'&&me?`<a class="unreadbar gamebar" href="#enligne"><span class="gdot"></span><div><b>${(tg.seats||[]).includes(me)?'Ta partie en ligne continue':'Partie en ligne en cours'}</b><span>${(tg.seats||[]).length} joueurs · ${(tg.seats||[]).slice(0,4).map(nm).join(', ')}${(tg.seats||[]).length>4?'…':''}</span></div><em>${(tg.seats||[]).includes(me)?'Y retourner':'Rejoindre'}</em></a>`:'';
-  el.innerHTML=gameB+unrB+`
+  const ps=pushStatus();let hidePB=false;try{hidePB=!!localStorage.getItem('tapis.pushHide');}catch(e){}
+  const pushB=me&&!hidePB&&(ps==='off'||ps==='ios-home')?`<div class="unreadbar pushbar"><span class="pb-i">🔔</span><div><b>Reçois les messages et les parties sur ton téléphone</b><span>Même quand le site est fermé.</span></div><button class="btn sm" data-act="pushmodal">Activer</button><button class="pb-x" data-act="pushhide" aria-label="Masquer">×</button></div>`:'';
+  el.innerHTML=gameB+unrB+pushB+`
   <div class="hero champbox" id="champbox"><div class="moneybg" aria-hidden="true"><i></i></div><div class="sheen" aria-hidden="true"></div>
     <div class="belt">${beltSVG()}${b.holder?`<span class="face" style="${photo(b.holder)?`background-image:url('${photo(b.holder)}')`:''}">${photo(b.holder)?'':esc(ini(b.holder))}</span>`:''}</div>
     <div class="holder">
@@ -600,6 +602,40 @@ function loadQR(){return qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)
 async function showQR(){const url=location.origin+'/#live';modal(`<div style="text-align:center"><h2>Mode soirée sur ton téléphone</h2><p class="mute">Scanne, entre le code du club, et c’est parti.</p><div id="qrBox" class="qrbox">…</div><p class="small" style="margin-top:10px;word-break:break-all">${esc(url)}</p><button class="btn ghost sm" data-act="copylive">Copier le lien</button></div>`);
   try{const q=await loadQR();const g=q(0,'M');g.addData(url);g.make();$('#qrBox').innerHTML=g.createSvgTag({cellSize:6,margin:2});}catch(e){$('#qrBox').textContent='QR indisponible : utilise le lien.';}}
 
+/* ================= NOTIFICATIONS SUR LE TÉLÉPHONE (Web Push) ================= */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let swReg=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r;}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)location.href=e.data.go;});}
+function pushOn(){try{return !!localStorage.getItem('tapis.push')&&window.Notification&&Notification.permission==='granted';}catch(e){return false;}}
+function pushStatus(){if(isIOS&&!isStandalone())return 'ios-home';if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification)return 'unsupported';
+  if(Notification.permission==='denied')return 'denied';return pushOn()?'on':'off';}
+function b64u(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+function pushModal(){const st=pushStatus();
+  const body=st==='ios-home'?`<p>Sur iPhone, les notifications marchent quand Tapis Club est installé sur l'écran d'accueil :</p>
+    <ol class="steps"><li>Dans Safari, touche le bouton <b>Partager</b> (le carré avec la flèche).</li><li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre Tapis Club depuis la nouvelle icône, puis reviens ici et touche <b>Activer</b>.</li></ol>`
+   :st==='unsupported'?`<p>Ce navigateur ne sait pas recevoir de notifications. Sur Android, ouvre le site dans Chrome ; sur iPhone, dans Safari puis ajoute-le à l'écran d'accueil.</p>`
+   :st==='denied'?`<p>Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur (cadenas à côté de l'adresse, ou Réglages → Notifications sur iPhone), puis reviens ici.</p>`
+   :st==='on'?`<p>C'est activé sur cet appareil. Tu reçois les nouveaux messages du chat, les parties en ligne qui démarrent et les soirées qui commencent.</p><button class="btn ghost" data-act="pushoff">Désactiver sur cet appareil</button>`
+   :`<p>Tu recevras sur ce téléphone :</p><ul class="steps"><li>les nouveaux messages du chat,</li><li>les parties en ligne qui démarrent,</li><li>les soirées qui commencent.</li></ul><button class="btn" data-act="pushon">Activer les notifications</button>`;
+  modal(`<h2>Notifications sur ton téléphone</h2>${body}`);}
+async function enablePush(){try{
+  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications refusées');pushModal();return;}
+  const reg=swReg||await navigator.serviceWorker.ready;
+  const {data,error}=await sb.functions.invoke('notify',{body:{op:'key'}});if(error||!data||!data.key)throw error||new Error('clé');
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(data.key)});
+  let dev;try{dev=localStorage.getItem('tapis.pushId');}catch(e){}if(!dev){dev=rid()+rid();try{localStorage.setItem('tapis.pushId',dev);}catch(e){}}
+  await db.doc('push/'+dev).set({slot:me,sub:sub.toJSON(),ua:navigator.userAgent.slice(0,120),at:Date.now(),prefs:{chat:true,game:true,night:true}});
+  try{localStorage.setItem('tapis.push',dev);}catch(e){}
+  reg.showNotification('Tapis Club',{body:'C\u2019est bon, tu seras prévenu ici.',icon:'/icon-192.png',tag:'tapis-ok'});
+  toast('Notifications activées');modal(`<h2>C'est activé</h2><p>Tu recevras les messages, les parties et les soirées sur cet appareil.</p>`);render();
+ }catch(e){toast('Impossible d\u2019activer les notifications ici');}}
+async function disablePush(){try{const reg=swReg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
+  const dev=localStorage.getItem('tapis.push');if(dev)await db.doc('push/'+dev).delete().catch(()=>{});localStorage.removeItem('tapis.push');}catch(e){}
+  toast('Notifications désactivées sur cet appareil');pushModal();render();}
+function notifyClub(type,extra={}){if(!sb)return;sb.functions.invoke('notify',{body:Object.assign({op:'send',type},extra)}).catch(()=>{});}
+
 /* ================= TRANSCRIPTION DE SOIRÉE ================= */
 // Le texte complet vit dans transcripts/{id} (pas chargé au démarrage) ; la soirée garde juste un résumé.
 async function openTranscript(id){const n=S.nights.find(x=>x.id===id);modal(`<h2>Transcription</h2><p class="mute">Chargement…</p>`);
@@ -710,17 +746,17 @@ function onChatSnap(){const ms=chatMsgs();
   const fresh=ms.filter(m=>!chatKnown.has(m.id));fresh.forEach(m=>chatKnown.add(m.id));
   const others=fresh.filter(m=>m.by!==me);if(!others.length||!me)return;const l=others[others.length-1];
   if(view!=='chat'){showMsgPop(`${av(l.by)}<div><b>${esc(nm(l.by))}</b><span>${esc(String(l.text).slice(0,120))}</span></div>`);chatPing();}
-  if(document.hidden&&window.Notification&&Notification.permission==='granted'){try{const n=new Notification('Tapis Club · '+nm(l.by),{body:String(l.text).slice(0,140),icon:'/icon-192.png',tag:'tapis-chat'});n.onclick=()=>{window.focus();location.hash='chat';n.close();};}catch(e){}}}
+  if(document.hidden&&!pushOn()&&window.Notification&&Notification.permission==='granted'){try{const n=new Notification('Tapis Club · '+nm(l.by),{body:String(l.text).slice(0,140),icon:'/icon-192.png',tag:'tapis-chat'});n.onclick=()=>{window.focus();location.hash='chat';n.close();};}catch(e){}}}
 const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dday=t=>{const d=new Date(t),n=new Date();const y=new Date(n);y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'Aujourd’hui':d.toDateString()===y.toDateString()?'Hier':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});};
-function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Le chat du club</h1>${window.Notification&&Notification.permission==='default'?'<button class="btn ghost sm" data-act="notifon">Me prévenir des messages</button>':''}</div><div class="chatlist" id="chatList"></div>`;
+function rChat(el){if(!el.querySelector('.chatlist'))el.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Le chat du club</h1>${pushOn()?'':'<button class="btn ghost sm" data-act="pushmodal">Notifications sur mon téléphone</button>'}</div><div class="chatlist" id="chatList"></div>`;
   const list=$('#chatList');const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.dataset.init;
   const ms=chatMsgs();let lastDay='';
   list.innerHTML=ms.length?ms.map(m=>{const day=dday(m.at||0);const sep=day!==lastDay?`<div class="daysep">${esc(day)}</div>`:'';lastDay=day;const mine=m.by===me;
     return sep+`<div class="msg ${mine?'mine':''}">${mine?'':av(m.by)}<div class="bub">${mine?'':`<b>${esc(nm(m.by))}</b>`}<span>${esc(m.text)}</span><time>${hhmm(m.at||0)}</time></div>${mine||isOwner?`<button class="del" data-delmsg="${esc(m.id)}" aria-label="Supprimer le message">×</button>`:''}</div>`;}).join(''):'<div class="empty">Silence radio. Lance les hostilités.</div>';
   list.dataset.init=1;if(atBottom)list.scrollTop=list.scrollHeight;}
 $('#chatBar').addEventListener('submit',async e=>{e.preventDefault();const i=$('#chatIn');const text=i.value.trim().slice(0,200);if(!text||!me)return;i.value='';
-  if($('#chatBar').dataset.mode==='chat'){const id=Date.now().toString(36)+rid().slice(0,6);try{await db.doc('chat/'+id).set({id,by:me,text,at:Date.now()});}catch(err){toast('Message non envoyé');i.value=text;}}
+  if($('#chatBar').dataset.mode==='chat'){const id=Date.now().toString(36)+rid().slice(0,6);try{await db.doc('chat/'+id).set({id,by:me,text,at:Date.now()});notifyClub('chat',{id});}catch(err){toast('Message non envoyé');i.value=text;}}
   else sayAtTable(text);});
 $('#chatBar').addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(b)sayAtTable(b.dataset.quick);});
 function sayAtTable(text){const id=rid();hearSay({from:me,text,id});try{fxChan&&fxChan.send({type:'broadcast',event:'say',payload:{from:me,text,id}});}catch(e){}}
@@ -783,6 +819,10 @@ $('#meBtn').onclick=()=>me&&openProfile(me);
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copié');}catch(e){modal('<h2>À copier</h2><textarea style="width:100%;min-height:200px">'+esc(t)+'</textarea>');}}
 const actions={
+  pushmodal:()=>pushModal(),
+  pushon:()=>enablePush(),
+  pushoff:()=>disablePush(),
+  pushhide:()=>{try{localStorage.setItem('tapis.pushHide','1');}catch(e){}render();},
   notifon:async t=>{try{const r=await Notification.requestPermission();if(r==='granted'){toast('Tu seras prévenu quand le site est ouvert en fond');t.remove();new Notification('Tapis Club',{body:'C\u2019est bon, je te préviens des messages.',icon:'/icon-192.png'});}else toast('Notifications refusées');}catch(e){toast('Pas dispo sur ce navigateur');}},
   qrlive:showQR,
   copylive:()=>copyText(location.origin+'/#live'),
@@ -798,13 +838,13 @@ const actions={
   addmem:memForm,
   fullchart:()=>{modal('<h2>La courbe de la honte</h2><div class="fig" style="min-height:60vh;margin-top:12px"><svg id="bigchart"></svg></div><div class="legend" id="biglegend"></div>');drawChart($('#bigchart'),$('#biglegend'));},
   startnight:async()=>{const L={date:today(),host:setup.host||(S.planning&&S.planning.host)||'',buyIn:setup.buyIn,dur:setup.dur,timer:{before:0,running:false},players:{},started:Date.now()};
-    setup.players.forEach(s=>L.players[s]={buyins:1,allins:0,out:false,outBy:null});S.live=L;lastLvl=-1;render();await saveLive(L);},
+    setup.players.forEach(s=>L.players[s]={buyins:1,allins:0,out:false,outBy:null});S.live=L;lastLvl=-1;render();await saveLive(L);notifyClub('night');},
   cancelnight:t=>{if(t.dataset.sure){db.doc('live/night').delete();S.live=null;render();}else{t.dataset.sure=1;t.textContent='Sûr ? Re-clique pour tout effacer';}},
   adddate:()=>{const v=$('#newdate').value;if(!v)return;const p=JSON.parse(JSON.stringify(S.planning||{dates:[],items:[]}));p.dates=p.dates||[];if(!p.dates.find(x=>x.d===v))p.dates.push({d:v,votes:{[me]:1}});savePlan(p);},
   additem:()=>{const v=$('#newitem').value.trim();if(!v)return;const p=JSON.parse(JSON.stringify(S.planning||{dates:[],items:[]}));p.items=(p.items||[]).concat({id:rid(),label:v.slice(0,60),by:null});$('#newitem').value='';savePlan(p);},
   sit:()=>croupier('sit'),
   stand:()=>croupier('stand'),
-  startgame:async t=>{t.disabled=true;await croupier('start');t.disabled=false;},
+  startgame:async t=>{t.disabled=true;await croupier('start');t.disabled=false;if(T()&&T().status==='playing')notifyClub('game');},
   practice:()=>startPractice(),
   quitpractice:()=>{stopPractice();render();},
   rematch:async t=>{t.disabled=true;t.textContent='Gégé mélange…';const ok=await croupier('rematch');if(ok){closeModal();location.hash='enligne';}else{t.disabled=false;t.textContent='Rejouer';}},
@@ -911,7 +951,7 @@ function docRef(path){return{path,id:path.split('/').pop(),
   onSnapshot:(fn)=>{const f=p=>{if(p===path||p==='*')fn(snapDoc(path));};subs.add(f);f('*');return()=>subs.delete(f);}};}
 function colRef(col){return{onSnapshot:(fn)=>{const f=p=>{if(p==='*'||colOf(p)===col){const docs=[...store.keys()].filter(k=>colOf(k)===col).sort().map(snapDoc);fn({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}});}};subs.add(f);f('*');return()=>subs.delete(f);}};}
 db={doc:docRef,collection:colRef};
-async function loadAll(){const {data,error}=await sb.from('docs').select('path,data').not('path','like','transcripts/%');if(error)throw error;store.clear();(data||[]).forEach(r=>store.set(r.path,r.data));emit('*');}
+async function loadAll(){const {data,error}=await sb.from('docs').select('path,data').not('path','like','transcripts/%').not('path','like','push/%');if(error)throw error;store.clear();(data||[]).forEach(r=>store.set(r.path,r.data));emit('*');}
 
 /* ================= démarrage ================= */
 gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute">Le videur vérifie la liste…</p>`);
@@ -926,7 +966,7 @@ gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute
   sb.from('docs').select('path').limit(1);
   const {data:adm}=await sb.rpc('am_admin');isOwner=!!adm;
   sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
-    if(p.eventType==='DELETE'){const k=p.old&&p.old.path;if(k){store.delete(k);emit(k);}}else{const r=p.new;if(String(r.path).startsWith('transcripts/'))return;store.set(r.path,r.data);emit(r.path);}
+    if(p.eventType==='DELETE'){const k=p.old&&p.old.path;if(k){store.delete(k);emit(k);}}else{const r=p.new;if(/^(transcripts|push)\//.test(String(r.path)))return;store.set(r.path,r.data);emit(r.path);}
   }).subscribe(st=>{if(st==='SUBSCRIBED'&&me)loadAll().catch(()=>{});});
   sb.channel('holes').on('postgres_changes',{event:'*',schema:'public',table:'hole_cards'},()=>{myCardsHand=-1;fetchMine();}).subscribe();
   fxChan=sb.channel('tapis-fx',{config:{broadcast:{self:false}}}).on('broadcast',{event:'react'},({payload:d})=>{if(d&&d.e)react(String(d.e).slice(0,4),String(d.from||''),String(d.id||rid()));}).on('broadcast',{event:'say'},({payload:d})=>hearSay(d)).subscribe();

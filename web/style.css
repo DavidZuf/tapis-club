@@ -537,3 +537,8 @@ nav a{position:relative}
 .dv-gege b{font-family:Denora,Georgia,serif;color:#8a1a26}
 @media(max-width:560px){.dv-hero{flex-direction:column-reverse;text-align:center}.dv-kpis{grid-template-columns:repeat(2,1fr)}.dr{grid-template-columns:auto 1fr auto}.dr-bar{grid-column:1/-1;order:5}}
 .dv-num{font-family:Rubik,system-ui,sans-serif;font-size:15px;color:var(--mute);font-weight:600;margin-left:6px}
+.pushbar{border-color:var(--gold);background:rgba(242,193,78,.1)}
+.pushbar .pb-i{font-size:22px}
+.pushbar .btn{flex:none}
+.pb-x{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px}
+.steps{margin:10px 0 16px;padding-left:22px;line-height:1.6}

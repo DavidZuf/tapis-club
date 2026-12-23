@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.debrief]
 verify_jwt = true
+
+[functions.notify]
+verify_jwt = true
