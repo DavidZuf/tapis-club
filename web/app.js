@@ -397,6 +397,7 @@ function nightDetail(id){const n=S.nights.find(x=>x.id===id);if(!n)return;const 
   <h3 style="margin-top:14px">Qui paie qui</h3>${transfersHTML(settle(net))}
   ${(n.elims||[]).length?`<h3 style="margin-top:14px">Exécutions</h3><p class="small">${n.elims.map(e=>esc(nm(e.victim))+' sorti par '+esc(nm(e.by))).join(' · ')}</p>`:''}
   ${(n.notes||[]).length?`<h3 style="margin-top:14px">Journal</h3><div class="journal small">${n.notes.map(x=>`<div class="jn">${av(x.by)}<div><span>${esc(x.text)}</span><time>${hhmm(x.at)}</time></div></div>`).join('')}</div>`:''}
+  <h3 style="margin-top:14px">Enregistrement de la soirée</h3>${n.transcript?`<p class="small mute">Transcription ${esc(n.transcript.source||'')} · ${(n.transcript.words||0).toLocaleString('fr-FR')} mots, gardée pour analyser la partie.</p><div class="row"><button class="btn ghost sm" data-transcript="${esc(n.id)}">Lire la transcription</button><button class="btn ghost sm" data-addtranscript="${esc(n.id)}">Remplacer</button></div>`:`<p class="small mute">Vous avez enregistré la soirée (Granola, dictaphone…) ? Colle la transcription ici, elle sera gardée pour analyser la partie.</p><button class="btn ghost sm" data-addtranscript="${esc(n.id)}">Ajouter la transcription</button>`}
   <div class="row" style="margin-top:16px"><button class="btn sm" data-debrief="${esc(n.id)}">${n.debrief?'Le débrief':'Générer le débrief'}</button><button class="btn ghost sm" data-editnight="${esc(n.id)}">Modifier</button>${isOwner||n.by===me?`<button class="btn ghost sm" data-delnight="${esc(n.id)}">Supprimer cette soirée</button>`:''}</div>`);}
 
 /* ---------- SOUVENIRS ---------- */
@@ -599,6 +600,32 @@ function loadQR(){return qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)
 async function showQR(){const url=location.origin+'/#live';modal(`<div style="text-align:center"><h2>Mode soirée sur ton téléphone</h2><p class="mute">Scanne, entre le code du club, et c’est parti.</p><div id="qrBox" class="qrbox">…</div><p class="small" style="margin-top:10px;word-break:break-all">${esc(url)}</p><button class="btn ghost sm" data-act="copylive">Copier le lien</button></div>`);
   try{const q=await loadQR();const g=q(0,'M');g.addData(url);g.make();$('#qrBox').innerHTML=g.createSvgTag({cellSize:6,margin:2});}catch(e){$('#qrBox').textContent='QR indisponible : utilise le lien.';}}
 
+/* ================= TRANSCRIPTION DE SOIRÉE ================= */
+// Le texte complet vit dans transcripts/{id} (pas chargé au démarrage) ; la soirée garde juste un résumé.
+async function openTranscript(id){const n=S.nights.find(x=>x.id===id);modal(`<h2>Transcription</h2><p class="mute">Chargement…</p>`);
+  const {data,error}=await sb.from('docs').select('data').eq('path','transcripts/'+id).maybeSingle();
+  if(error||!data){modal(`<h2>Transcription</h2><p class="mute">Introuvable.</p>`);return;}
+  const T=data.data;modal(`<h2>Transcription · ${esc(fdate(n?n.date:T.date))}</h2><p class="small mute">${esc(T.source||'')} · ${(T.words||0).toLocaleString('fr-FR')} mots · ajoutée par ${esc(nm(T.by))}</p>
+   <input id="trq" placeholder="Chercher un mot (tapis, Antoine, as…)" style="width:100%;margin:8px 0">
+   <div class="transcript" id="trBox">${esc(T.text)}</div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost sm" id="trCopy">Copier tout</button></div>`);
+  const box=$('#trBox'),q=$('#trq');q.oninput=()=>{const v=q.value.trim();if(v.length<2){box.innerHTML=esc(T.text);return;}
+    const re=new RegExp(v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+    const plain=T.text;let out='',last=0,m,c=0;while((m=re.exec(plain))&&c<500){out+=esc(T.text.slice(last,m.index))+'<mark>'+esc(T.text.slice(m.index,m.index+m[0].length))+'</mark>';last=m.index+m[0].length;c++;}
+    box.innerHTML=out+esc(T.text.slice(last));const f=box.querySelector('mark');if(f)f.scrollIntoView({block:'center'});};
+  $('#trCopy').onclick=()=>copyText(T.text);}
+function addTranscript(id){modal(`<h2>Ajouter la transcription</h2><p class="mute">Colle le texte (Granola, notes vocales…) ou choisis un fichier .txt.</p>
+  <input type="file" id="trFile" accept=".txt,.md,text/plain" style="margin:8px 0">
+  <textarea id="trText" placeholder="Colle la transcription ici" style="width:100%;min-height:220px"></textarea>
+  <div class="row" style="margin-top:12px"><button class="btn" id="trSave">Enregistrer</button></div>`);
+  $('#trFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6){toast('Fichier trop gros (2 Mo max)');return;}$('#trText').value=await f.text();};
+  $('#trSave').onclick=async()=>{const txt=$('#trText').value.trim();if(txt.length<20){toast('Colle d\u2019abord la transcription');return;}
+    const b=$('#trSave');b.disabled=true;b.textContent='Enregistrement…';
+    try{await saveTranscript(id,txt,/granola/i.test(txt)?'Granola':'collée à la main');toast('Transcription gardée');nightDetail(id);}catch(e){b.disabled=false;b.textContent='Enregistrer';toast('Échec de l\u2019enregistrement');}};}
+async function saveTranscript(id,text,source){const n=S.nights.find(x=>x.id===id);const words=(text.match(/\S+/g)||[]).length;
+  const {error}=await sb.from('docs').upsert({path:'transcripts/'+id,collection:'transcripts',data:{night:id,date:n?n.date:'',source,words,text,by:me,at:Date.now()},updated_at:new Date().toISOString()});if(error)throw error;
+  await db.doc('nights/'+id).update({transcript:{source,words,at:Date.now(),by:me}});}
+
 /* ================= DÉBRIEF DE SOIRÉE ================= */
 function debriefTemplate(n){const net=nightNet(n);const rows=Object.entries(net).sort((a,b)=>b[1]-a[1]);if(!rows.length)return'Pas assez de données pour un débrief.';
   const [w,wv]=rows[0],[l,lv]=rows[rows.length-1];const out=[];const bi=n.buyIn||0;
@@ -678,7 +705,7 @@ function react(e,from,id){if(seenFx.has(id))return;seenFx.add(id);fly(e,nm(from)
 
 /* ================= événements ================= */
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-editnight],[data-delmem],[data-delmsg],[data-outby],[data-flip],[data-fmenu],[data-fcount],[data-fvar],[data-copydebrief],[data-regendebrief],[data-debrief]');
+  const t=e.target.closest('[data-act],[data-mode],[data-prof],[data-night],[data-tog],[data-clk],[data-rb],[data-allin],[data-out],[data-back],[data-mem],[data-fire],[data-dispo],[data-choose],[data-claim],[data-delitem],[data-vote],[data-pk],[data-react],[data-delnight],[data-editnight],[data-delmem],[data-delmsg],[data-outby],[data-flip],[data-fmenu],[data-fcount],[data-fvar],[data-copydebrief],[data-regendebrief],[data-debrief],[data-transcript],[data-addtranscript]');
   if(!t)return;const d=t.dataset;
   if(d.fire!==undefined){e.stopPropagation();const m=S.memories.find(x=>x.id===d.fire);if(!m||!me)return;const f=Object.assign({},m.fires||{});if(f[me])delete f[me];else{f[me]=1;fly('🔥');}
     try{await db.doc('memories/'+m.id).set(Object.assign({},m,{fires:f}));}catch(err){toast('Échec');}if(!$('#modal').hidden)setTimeout(()=>memDetail(m.id),150);return;}
@@ -687,6 +714,8 @@ document.addEventListener('click',async e=>{
   if(d.fcount){const [id,dd]=d.fcount.split('|');const n=$('#fnote');if(n)foodDraft.note=n.value;foodDraft.counts[id]=Math.max(0,(foodDraft.counts[id]||0)+(+dd));if(!foodDraft.counts[id])delete foodDraft.counts[id];render();return;}
   if(d.fvar){const [id,v]=d.fvar.split('|');foodDraft.vars[id]=v;render();return;}
   if(d.debrief){openDebrief(d.debrief,false);return;}
+  if(d.transcript){openTranscript(d.transcript);return;}
+  if(d.addtranscript){addTranscript(d.addtranscript);return;}
   if(d.regendebrief){openDebrief(d.regendebrief,true);return;}
   if(d.copydebrief){const n=S.nights.find(x=>x.id===d.copydebrief);if(n&&n.debrief)copyText(n.debrief.replace(/\*\*/g,'').replace(/^#+ /gm,''));return;}
   if(d.mode){boardMode=d.mode;render();}
@@ -850,7 +879,7 @@ function docRef(path){return{path,id:path.split('/').pop(),
   onSnapshot:(fn)=>{const f=p=>{if(p===path||p==='*')fn(snapDoc(path));};subs.add(f);f('*');return()=>subs.delete(f);}};}
 function colRef(col){return{onSnapshot:(fn)=>{const f=p=>{if(p==='*'||colOf(p)===col){const docs=[...store.keys()].filter(k=>colOf(k)===col).sort().map(snapDoc);fn({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}});}};subs.add(f);f('*');return()=>subs.delete(f);}};}
 db={doc:docRef,collection:colRef};
-async function loadAll(){const {data,error}=await sb.from('docs').select('path,data');if(error)throw error;store.clear();(data||[]).forEach(r=>store.set(r.path,r.data));emit('*');}
+async function loadAll(){const {data,error}=await sb.from('docs').select('path,data').not('path','like','transcripts/%');if(error)throw error;store.clear();(data||[]).forEach(r=>store.set(r.path,r.data));emit('*');}
 
 /* ================= démarrage ================= */
 gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute">Le videur vérifie la liste…</p>`);
@@ -865,7 +894,7 @@ gate(`<img src="logo.webp" alt="Tapis Club" class="gatelogo spin"><p class="mute
   sb.from('docs').select('path').limit(1);
   const {data:adm}=await sb.rpc('am_admin');isOwner=!!adm;
   sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
-    if(p.eventType==='DELETE'){const k=p.old&&p.old.path;if(k){store.delete(k);emit(k);}}else{const r=p.new;store.set(r.path,r.data);emit(r.path);}
+    if(p.eventType==='DELETE'){const k=p.old&&p.old.path;if(k){store.delete(k);emit(k);}}else{const r=p.new;if(String(r.path).startsWith('transcripts/'))return;store.set(r.path,r.data);emit(r.path);}
   }).subscribe(st=>{if(st==='SUBSCRIBED'&&me)loadAll().catch(()=>{});});
   sb.channel('holes').on('postgres_changes',{event:'*',schema:'public',table:'hole_cards'},()=>{myCardsHand=-1;fetchMine();}).subscribe();
   fxChan=sb.channel('tapis-fx',{config:{broadcast:{self:false}}}).on('broadcast',{event:'react'},({payload:d})=>{if(d&&d.e)react(String(d.e).slice(0,4),String(d.from||''),String(d.id||rid()));}).on('broadcast',{event:'say'},({payload:d})=>hearSay(d)).subscribe();
