@@ -20,7 +20,7 @@ const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
 function status(m){const s=$('#status');if(!m){s.hidden=true;return;}s.textContent=m;s.hidden=false;}
-function modal(html){$('#sheet').innerHTML='<button class="x" data-close aria-label="Fermer">×</button>'+html;$('#modal').hidden=false;}
+function modal(html,cls=''){$('#sheet').className='sheet '+cls;$('#sheet').innerHTML='<button class="x" data-close aria-label="Fermer">×</button>'+html;$('#modal').hidden=false;}
 function closeModal(){$('#modal').hidden=true;$('#sheet').innerHTML='';}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeModal();});
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s.trim().toUpperCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
@@ -626,6 +626,38 @@ async function saveTranscript(id,text,source){const n=S.nights.find(x=>x.id===id
   const {error}=await sb.from('docs').upsert({path:'transcripts/'+id,collection:'transcripts',data:{night:id,date:n?n.date:'',source,words,text,by:me,at:Date.now()},updated_at:new Date().toISOString()});if(error)throw error;
   await db.doc('nights/'+id).update({transcript:{source,words,at:Date.now(),by:me}});}
 
+/* ================= DÉBRIEF VISUEL ================= */
+// Cartes : 'Ah' 'Td' … ; 'A?' = rang sans couleur connue ; '??' = dos.
+const SUITS={h:'♥',d:'♦',c:'♣',s:'♠'};
+function dCard(c,w=46){c=String(c||'??');const r=c[0]==='T'?'10':c[0],su=c[1];
+  if(c==='??')return `<span class="pc back" style="--w:${w}px"></span>`;
+  const sym=SUITS[su]||'';return `<span class="pc ${'hd'.includes(su)&&sym?'red':''} ${sym?'s-'+su:'nosuit'} ${r==='10'?'ten':''}" style="--w:${w}px"><span class="cr">${esc(r)}</span>${sym?`<i class="ci">${sym}</i><span class="cs">${sym}</span>`:''}</span>`;}
+function nightStatsUpTo(n){const ns=sortedNights().filter(x=>String(x.date)<=String(n.date));const tot={};ns.forEach(x=>Object.entries(nightNet(x)).forEach(([s,v])=>tot[s]=(tot[s]||0)+v));return {tot,count:ns.length};}
+function debriefVisual(n){const D=n.debriefData||{};const net=nightNet(n);const rows=Object.entries(net).sort((a,b)=>b[1]-a[1]);const bi=+n.buyIn||0;
+  const caves=s=>bi?Math.round((+((n.entries[s]||{}).in)||0)/bi):0;const all=n.allins||{};const w=rows[0];
+  const maxAbs=Math.max(1,...rows.map(r=>Math.abs(r[1])));
+  const kpi=[[Object.keys(net).length,'joueurs'],[rows.reduce((a,[s])=>a+caves(s),0),'caves'],[Object.values(all).reduce((a,b)=>a+b,0),'tapis'],[eurAbs(Object.values(n.entries).reduce((a,e)=>a+(+e.in||0),0)),'sur la table']];
+  const {tot,count}=nightStatsUpTo(n);const season=Object.entries(tot).sort((a,b)=>b[1]-a[1]);const smax=Math.max(1,...season.map(r=>Math.abs(r[1])));
+  const hands=(D.hands||[]).map(h=>`<div class="dh"><div class="dh-top"><b>${esc(h.title)}</b>${h.tag?`<span class="tag">${esc(h.tag)}</span>`:''}</div>
+     <div class="dh-play">${(h.players||[]).map(p=>`<div class="dh-p ${p.win?'win':''}">${p.s?av(p.s,'lg'):'<span class="av lg">?</span>'}<span>${esc(p.s?nm(p.s):(p.name||'?'))}</span><div class="dh-cards">${(p.cards||['??','??']).map(c=>dCard(c,42)).join('')}</div>${p.label?`<em>${esc(p.label)}</em>`:''}</div>`).join('')}
+     ${h.board?`<div class="dh-board"><small>Board</small><div class="dh-cards">${h.board.map(c=>dCard(c,46)).join('')}</div></div>`:''}</div>
+     <p>${esc(h.text||'')}</p></div>`).join('');
+  return `<div class="dv">
+   <div class="dv-hero"><div><small>Débrief de soirée</small><h2>${esc(fdate(n.date))}</h2>${n.host?`<span class="dv-host">${av(n.host)}chez ${esc(nm(n.host))}</span>`:''}</div>
+     ${w?`<div class="dv-win">${av(w[0],'xl')}<span class="crown">👑</span><b>${esc(nm(w[0]))}</b><em>${eur(w[1])}</em></div>`:''}</div>
+   ${D.intro?`<p class="dv-intro">${esc(D.intro)}</p>`:''}
+   <div class="dv-kpis">${kpi.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+   <h3>Résultats</h3><div class="dv-res">${rows.map(([s,v],i)=>`<div class="dr">${av(s)}<div class="dr-n"><b>${i+1}. ${esc(nm(s))}</b><span>${caves(s)} cave${caves(s)>1?'s':''} · ${all[s]||0} tapis${s===n.phoenix?' · Phénix':''}</span></div>
+     <div class="dr-bar"><i class="${v>=0?'pos':'neg'}" style="width:${Math.max(4,Math.abs(v)/maxAbs*100)}%"></i></div><em class="${v>=0?'pos':'neg'}">${eur(v)}</em></div>`).join('')}</div>
+   ${hands?`<h3>Les coups de la soirée</h3><div class="dv-hands">${hands}</div>`:''}
+   ${(D.tips||[]).length?`<h3>Ce qu’on peut mieux jouer</h3><div class="dv-tips">${D.tips.map((t,i)=>`<div class="dt"><span class="dt-i">${['♠','♥','♦','♣','★'][i%5]}</span><div><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div></div>`).join('')}</div>`:''}
+   <h3>La saison <span class="dv-num">après ${count} soirée${count>1?'s':''}</span></h3><div class="dv-res">${season.map(([s,v],i)=>`<div class="dr">${av(s)}<div class="dr-n"><b>${i+1}. ${esc(nm(s))}</b></div><div class="dr-bar"><i class="${v>=0?'pos':'neg'}" style="width:${Math.max(4,Math.abs(v)/smax*100)}%"></i></div><em class="${v>=0?'pos':'neg'}">${eur(v)}</em></div>`).join('')}</div>
+   ${(D.ideas||[]).length?`<h3>Idées lancées à la table</h3><div class="dv-ideas">${D.ideas.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+   ${!n.debriefData?`<h3>Le mot de Gégé</h3><div class="debrief">${mdLite(n.debrief||'')}</div>`:''}
+   ${D.gege?`<div class="dv-gege"><b>Gégé</b><span>${esc(D.gege)}</span></div>`:''}
+   ${D.note?`<p class="small mute" style="margin-top:12px">${esc(D.note)}</p>`:''}
+   <div class="row" style="margin-top:16px"><button class="btn ghost sm" data-copydebrief="${esc(n.id)}">Copier le texte</button>${n.transcript?`<button class="btn ghost sm" data-transcript="${esc(n.id)}">Transcription</button>`:''}<button class="btn ghost sm" data-regendebrief="${esc(n.id)}">Régénérer</button></div></div>`;}
+
 /* ================= DÉBRIEF DE SOIRÉE ================= */
 function debriefTemplate(n){const net=nightNet(n);const rows=Object.entries(net).sort((a,b)=>b[1]-a[1]);if(!rows.length)return'Pas assez de données pour un débrief.';
   const [w,wv]=rows[0],[l,lv]=rows[rows.length-1];const out=[];const bi=n.buyIn||0;
@@ -642,7 +674,7 @@ function debriefTemplate(n){const net=nightNet(n);const rows=Object.entries(net)
   return out.join('\n\n');}
 function mdLite(t){return esc(t).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^- (.*)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g,m=>'<ul>'+m+'</ul>').replace(/\n{2,}/g,'<br><br>').replace(/(<br>)+(?=<(h2|h3|ul))/g,'').replace(/(<\/(h2|h3|ul)>)(<br>)+/g,'$1');}
 async function openDebrief(id,regen){const n=S.nights.find(x=>x.id===id);if(!n)return;
-  if(n.debrief&&!regen){modal(`<div class="debrief">${mdLite(n.debrief)}</div><div class="row" style="margin-top:14px"><button class="btn ghost sm" data-copydebrief="${esc(id)}">Copier</button><button class="btn ghost sm" data-regendebrief="${esc(id)}">Régénérer</button></div>`);return;}
+  if(n.debrief&&!regen){modal(debriefVisual(n),'wide');return;}
   modal(`<div class="debrief"><h2>Débrief en préparation…</h2><p class="mute">Gégé relit le journal de la soirée.</p></div>`);
   let text=null;
   try{const {data,error}=await sb.functions.invoke('debrief',{body:{id}});if(!error&&data&&data.text)text=data.text;}catch(e){}
